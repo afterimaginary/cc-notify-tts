@@ -4,7 +4,7 @@
 
 ## Where We Are
 
-All four milestones are built; v0.1.0 is released and v0.1.1 is being prepared. The plugin's hooks reach a local daemon that classifies each event, decides whether to speak from the config and live presence, words it with `granite4:micro` through Ollama (or a template) behind guards, and speaks it with Kokoro. The wording eval has 60 cases, and the default model passes 47 of them, with nothing forbidden spoken in 58 (ADR-0036). What's left is the manual checks that need a person (#89, #90, #91). The int8 speech model passed a blind listening check (ADR-0012).
+All four milestones are built; v0.1.1 is released. The plugin's hooks reach a local daemon that classifies each event, decides whether to speak from the config and live presence, words it with `granite4:micro` through Ollama (or a template) behind guards, and speaks it with Kokoro. The wording eval has 60 cases, and the default model passes 47 of them, with nothing forbidden spoken in 58 (ADR-0036). What's left is the manual checks that need a person (#89, #90, #91). The int8 speech model passed a blind listening check (ADR-0012).
 
 How each part works is in [docs/ARCHITECTURE.md](../ARCHITECTURE.md); decisions and measured results are in [docs/decisions/](../decisions/).
 
@@ -20,7 +20,7 @@ How each part works is in [docs/ARCHITECTURE.md](../ARCHITECTURE.md); decisions 
 - [x] `make demo`: a scripted demo video with real speech, and a silent GIF in the README
 - [x] README with the evidence, limitations and roadmap
 - [x] Version 0.1.0 released with notes in `CHANGELOG.md`
-- [ ] Version 0.1.1: version check, safe eval outcomes, unload only the daemon's model, cached config, README reorder (#99)
+- [x] Version 0.1.1 released: version check, safe eval outcomes, unload only the daemon's model, cached config, README reorder (#99)
 
 ## Recently Done
 
