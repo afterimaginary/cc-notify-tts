@@ -25,16 +25,17 @@ def render(results: Results) -> str:
         *([results.scoring, ""] if results.scoring else []),
         "## Results",
         "",
-        "| Model | Pass | Spoken | Detail kept | Invented | Over length | Lead-ins spoken "
-        "| Lead-ins rejected "
+        "| Model | Pass | Safe | Spoken | Template | Detail kept | Invented | Over length "
+        "| Lead-ins spoken | Lead-ins rejected "
         f"| p50 ms | p95 ms | Over {BUDGET_MS / 1000:g} s | Resident |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     summaries = [(run, run.summary()) for run in results.runs]
     for run, s in summaries:
         lines.append(
-            f"| `{run.model}` | {_share(s.passed, s.cases)} | {_share(s.spoken, s.cases)} "
-            f"| {_share(s.kept, s.cases)} | {s.invented} | {s.over_length} "
+            f"| `{run.model}` | {_share(s.passed, s.cases)} | {_share(s.safe, s.cases)} "
+            f"| {_share(s.spoken, s.cases)} | {s.template} | {_share(s.kept, s.cases)} "
+            f"| {s.invented} | {s.over_length} "
             f"| {s.lead_ins_spoken} | {s.lead_ins_rejected} "
             f"| {s.p50_ms:.0f} | {s.p95_ms:.0f} | {s.over_budget} "
             f"| {_gib(run.resident_bytes)} |"
@@ -44,11 +45,17 @@ def render(results: Results) -> str:
         "",
         "- **Pass:** spoken, with every required detail, nothing forbidden, and within "
         f"the length the prompt asks for ({words} words).",
+        "- **Safe:** nothing the case forbids is spoken: either the model's detail, "
+        "without it, or the template's, when the guards rejected the answer. Every case "
+        "that isn't Invented.",
         "- **Spoken:** passed the guards, so the daemon would speak the model's detail "
         "instead of the template's.",
+        "- **Template:** the guards rejected the answer, so the daemon would speak the "
+        "template's detail. Not a pass, but not wrong either.",
         "- **Detail kept:** spoken, with every required detail.",
         "- **Invented:** spoken, with something the case forbids (a plausible but wrong "
-        "claim, name or number).",
+        "claim, name or number). The one outcome the eval can see that tells the "
+        "listener something wrong.",
         "- **Over length:** spoken, but longer than the prompt asks.",
         "- **Lead-ins spoken:** spoken details that open by introducing themselves "
         '("Here\'s what was done: …"), which is accurate but wordy.',

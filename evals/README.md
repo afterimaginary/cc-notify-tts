@@ -60,7 +60,7 @@ Every answer goes through the daemon's own guards (`model_wording.guard`, ADR-00
 | Nothing invented | The spoken detail contains none of the case's `forbidden` phrases. The guards already reject names and numbers missing from the input; `forbidden` catches wrong claims they can't see, such as "added Redis" when the input says Redis wasn't used. |
 | Length | The detail (without code's own "And one more question.") is no longer than the prompt asks: 15 words for a finished turn or a question, 10 for a permission. The guards allow a little more. |
 
-An answer **passes** when it's spoken, keeps the detail, invents nothing and fits the length. The report also counts lead-ins ("Here's what was done: …"): answers that open by introducing themselves, both those spoken anyway (accurate but wordy) and those the guards rejected for any reason.
+An answer **passes** when it's spoken, keeps the detail, invents nothing and fits the length. A rejected answer isn't a pass, but it isn't wrong either: the daemon speaks the template instead. So the report also counts **Template** (rejected, the template spoken) and **Safe** (every case that isn't Invented: the model's detail without anything the case forbids, or the template). The report also counts lead-ins ("Here's what was done: …"): answers that open by introducing themselves, both those spoken anyway (accurate but wordy) and those the guards rejected for any reason.
 
 Matching ignores case, curly quotes and hyphens ("force-push" matches `force push`) and works on whole words. A phrase ending in `*` matches any word that starts with it: `retr*` matches "retry" and "retries".
 
