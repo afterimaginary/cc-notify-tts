@@ -190,7 +190,7 @@ def word(note: Notification) -> Wording:
                 f"{capitalize(project)} needs your okay to {SLOT}.", describe_action(payload)
             )
         case EventKind.QUESTION:
-            if _text(payload, "tool_name") == "ExitPlanMode":
+            if text_field(payload, "tool_name") == "ExitPlanMode":
                 return Wording(f"{capitalize(project)} has a plan ready for you to review.")
             return Wording(
                 f"{capitalize(project)} has a question for you.", _question_detail(payload)
@@ -201,7 +201,7 @@ def word(note: Notification) -> Wording:
                 describe_action(payload),
             )
         case EventKind.FAILED:
-            error = ERRORS.get(_text(payload, "error"))
+            error = ERRORS.get(text_field(payload, "error"))
             return Wording(f"The turn failed in {project}.", f"It hit {error}." if error else None)
 
 
@@ -218,28 +218,28 @@ def project_name(cwd: str) -> str:
 
 def describe_action(payload: Mapping[str, Any]) -> str:
     """What a tool call is about to do, as a verb phrase ("run git status")."""
-    tool = _text(payload, "tool_name")
-    tool_input = _mapping(payload.get("tool_input"))
-    description = _text(tool_input, "description")
+    tool = text_field(payload, "tool_name")
+    tool_input = as_mapping(payload.get("tool_input"))
+    description = text_field(tool_input, "description")
     match tool:
         case "Bash":
             if description:
                 return _phrase(description)
-            command = _text(tool_input, "command").strip().splitlines()
+            command = text_field(tool_input, "command").strip().splitlines()
             return f"run {_short_command(command[0])}" if command else "run a shell command"
         case "Edit" | "MultiEdit":
-            return _file_action("edit", _text(tool_input, "file_path"))
+            return _file_action("edit", text_field(tool_input, "file_path"))
         case "Write":
-            return _file_action("write", _text(tool_input, "file_path"))
+            return _file_action("write", text_field(tool_input, "file_path"))
         case "Read":
-            return _file_action("read", _text(tool_input, "file_path"))
+            return _file_action("read", text_field(tool_input, "file_path"))
         case "NotebookEdit":
-            return _file_action("edit", _text(tool_input, "notebook_path"))
+            return _file_action("edit", text_field(tool_input, "notebook_path"))
         case "WebFetch":
-            host = _host(_text(tool_input, "url"))
+            host = _host(text_field(tool_input, "url"))
             return f"fetch a page from {host}" if host else "fetch a web page"
         case "WebSearch":
-            query = _text(tool_input, "query")
+            query = text_field(tool_input, "query")
             return (
                 f"search the web for {_cap_words(query, ACTION_WORDS)}"
                 if query
@@ -250,7 +250,7 @@ def describe_action(payload: Mapping[str, Any]) -> str:
                 return f"start an agent to {_phrase(description)}"
             return "start an agent"
         case "Skill":
-            skill = _text(tool_input, "skill")
+            skill = text_field(tool_input, "skill")
             return f"use the {_speakable(skill)} skill" if skill else "use a skill"
         case _ if tool.startswith("mcp__"):
             server, _, name = tool.removeprefix("mcp__").partition("__")
@@ -269,7 +269,7 @@ def _message_detail(payload: Mapping[str, Any]) -> str | None:
     If the message says tests still fail and that sentence doesn't, the
     sentence that does is added, or spoken alone if both don't fit.
     """
-    message = _text(payload, "last_assistant_message")
+    message = text_field(payload, "last_assistant_message")
     text = plain(_opening(message))
     sentence = _without_lead_in(first_sentence(text)) if text else ""
     # A lead-in to a list ("Here's what changed:") says nothing on its own.
@@ -453,13 +453,13 @@ def _background_detail(items: Sequence[BackgroundItem]) -> str | None:
 
 
 def _question_detail(payload: Mapping[str, Any]) -> str | None:
-    tool_input = _mapping(payload.get("tool_input"))
+    tool_input = as_mapping(payload.get("tool_input"))
     raw: Any = tool_input.get("questions")
     questions: list[Any] = raw if isinstance(raw, list) else []  # pyright: ignore[reportUnknownVariableType]
     if not questions:
         return None
-    first = _mapping(questions[0])
-    question = plain(_text(first, "question") or _text(first, "header"))
+    first = as_mapping(questions[0])
+    question = plain(text_field(first, "question") or text_field(first, "header"))
     if not question:
         return None
     detail = end_sentence(_cap_words(question, QUESTION_WORDS), "?")
@@ -584,10 +584,12 @@ def capitalize(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
-def _mapping(value: Any) -> Mapping[str, Any]:
+def as_mapping(value: Any) -> Mapping[str, Any]:
+    """`value` if it's a JSON object, else an empty one."""
     return value if isinstance(value, Mapping) else {}  # pyright: ignore[reportUnknownVariableType]
 
 
-def _text(payload: Mapping[str, Any], key: str) -> str:
+def text_field(payload: Mapping[str, Any], key: str) -> str:
+    """`payload[key]` if it's a string, else ""."""
     value = payload.get(key)
     return value if isinstance(value, str) else ""

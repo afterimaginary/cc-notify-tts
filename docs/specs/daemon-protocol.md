@@ -1,6 +1,6 @@
 # Daemon protocol
 
-How the hook shim and the CLI talk to the daemon. The protocol is internal: the shim and the CLI ship with the daemon, so there's no versioning. The decisions behind it are in ADR-0013.
+How the hook shim and the CLI talk to the daemon. The protocol is internal: the shim and the CLI ship with the daemon, so there's no versioning. The plugin and the installed tool are updated separately, though, so the shim compares the daemon's `ping` version with its own at `SessionStart` and after starting the daemon, and logs a warning to `shim.log` when they differ. The decisions behind it are in ADR-0013.
 
 Code: `src/cc_notify_tts/daemon.py` (`Daemon.handle_request`) and `src/cc_notify_tts/client.py` (`request()`, `is_answering()` and `deliver()` for the shim and the CLI).
 

@@ -15,6 +15,10 @@ the payload unchanged, `fired_at` read first thing, `sent_at` just before
 sending (both for the latency log, ADR-0019), and `host_app` at
 `SessionStart` and, inside tmux, on every hook that can announce something:
 `null` when it can't be named, such as a detached tmux session (ADR-0030).
+
+The plugin (this code) and the daemon (the installed tool) are updated
+separately, so at `SessionStart` and after starting the daemon the shim pings it
+and logs a warning when the daemon's version isn't the plugin's.
 """
 
 import json
@@ -23,7 +27,7 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
-from cc_notify_tts import client
+from cc_notify_tts import __version__, client
 
 # Hooks that can end in a sentence. Inside tmux their host app is named again,
 # because clients attach, detach and switch sessions mid-session (ADR-0006).
@@ -72,8 +76,27 @@ def handle(hook: str, raw: bytes, env: Mapping[str, str], fired_at: float) -> No
         log(f"{event}: nothing answered on the socket, so started the daemon")
     if reply is None:
         log(f"{event}: the daemon didn't answer within {client.START_DEADLINE:.0f} s; event lost")
-    elif reply.get("ok") is not True:
+        return
+    if reply.get("ok") is not True:
         log(f"{event}: the daemon refused the event: {reply.get('error')}")
+    if started or event == "SessionStart":
+        check_version(event)
+
+
+def check_version(event: str) -> None:
+    """Log a warning when the running daemon isn't the plugin's version."""
+    try:
+        version = client.request(client.socket_path(), {"type": "ping"}, client.ANSWER_TIMEOUT).get(
+            "version"
+        )
+    except (OSError, ValueError):
+        return  # it just answered the event; a missed ping isn't worth a line
+    if version != __version__:
+        log(
+            f"{event}: warning: the daemon is version {version} but the plugin is "
+            f"{__version__}. Update the older one; a running daemon keeps its version "
+            "until it exits after its idle timeout."
+        )
 
 
 def log(line: str) -> None:

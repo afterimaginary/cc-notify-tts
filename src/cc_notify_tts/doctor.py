@@ -75,10 +75,10 @@ def check_hook_python(data: Path) -> Check:
     if not python.exists():
         return fail(
             "Hook Python",
-            f"{_tilde(python)} is missing, so the hooks do nothing",
+            f"{client.tilde(python)} is missing, so the hooks do nothing",
             SETUP,
         )
-    return ok("Hook Python", _tilde(python))
+    return ok("Hook Python", client.tilde(python))
 
 
 def list_plugins() -> list[dict[str, Any]] | None:
@@ -147,7 +147,7 @@ def check_models(
     if missing:
         return fail(
             "Speech model",
-            f"{', '.join(missing)} missing or damaged in {_tilde(models_dir)}",
+            f"{', '.join(missing)} missing or damaged in {client.tilde(models_dir)}",
             SETUP,
         )
     return ok("Speech model", f"{models.MODEL.name} and {models.VOICES.name}, verified")
@@ -175,7 +175,7 @@ def check_daemon(
     except (OSError, ValueError):
         if not python.exists():
             return fail(
-                name, f"not running, and it can't start: {_tilde(python)} is missing", SETUP
+                name, f"not running, and it can't start: {client.tilde(python)} is missing", SETUP
             )
         try:
             pinged, started = deliver({"type": "ping"}, socket, python)
@@ -251,11 +251,11 @@ def check_front(read_front: Callable[[], str | None]) -> Check:
 
 def check_config(path: Path) -> list[Check]:
     if not path.exists():
-        return [ok("Config", f"{_tilde(path)} not found, so every setting is its default")]
+        return [ok("Config", f"{client.tilde(path)} not found, so every setting is its default")]
     problems = config.load(path).problems
     if not problems:
-        return [ok("Config", _tilde(path))]
-    fix = f"Edit {_tilde(path)}; docs/specs/config.md lists every key."
+        return [ok("Config", client.tilde(path))]
+    fix = f"Edit {client.tilde(path)}; docs/specs/config.md lists every key."
     return [fail("Config", problem, fix) for problem in problems]
 
 
@@ -354,10 +354,3 @@ def run() -> int:
 
 def _count(n: int, noun: str) -> str:
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
-
-
-def _tilde(path: Path) -> str:
-    try:
-        return f"~/{path.relative_to(Path.home())}"
-    except ValueError:
-        return str(path)

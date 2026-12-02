@@ -1,4 +1,4 @@
-"""How the hook shim and the CLI reach the daemon: its socket, one request, and starting it.
+"""How the hook shim and the CLI reach the daemon: its folders, socket, requests and start.
 
 Standard library only, and it imports no other module of the package: the hook
 shim runs it with `python -I -S` from the plugin folder (ADR-0004, ADR-0014),
@@ -36,6 +36,14 @@ def socket_path() -> Path:
 
 def log_dir() -> Path:
     return Path.home() / "Library" / "Logs" / "cc-notify-tts"
+
+
+def tilde(path: Path) -> str:
+    """`path` with the home folder shown as `~`, for the CLI's output."""
+    try:
+        return f"~/{path.relative_to(Path.home())}"
+    except ValueError:
+        return str(path)
 
 
 def daemon_python() -> Path:

@@ -123,4 +123,4 @@ The template's detail is spoken, and the reason logged, whenever:
 - Ollama doesn't answer within the timeout, or answers with an error.
 - The answer fails a check.
 
-While wording is on and a session is open, the daemon keeps the model loaded, and it unloads it once no session is open, wording is turned off or the daemon exits (ADR-0015).
+While wording is on and a session is open, the daemon keeps the model loaded, and it unloads it once no session is open, wording is turned off or the daemon exits (ADR-0015), unless the model was already loaded before the daemon first loaded it (ADR-0037).

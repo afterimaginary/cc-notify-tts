@@ -1,7 +1,8 @@
 """The user's config file.
 
-One TOML file with every default in code. `load` is called on every event, so an
-edit takes effect on the next one. A bad file never stops a notification: a key
+One TOML file with every default in code. The daemon reads it through
+`ConfigFile`, which parses it again only when it changes, so an edit takes
+effect on the next event. A bad file never stops a notification: a key
 that's unknown or invalid is reported and its default used, and a file that
 can't be read or parsed means all defaults. Keys: docs/specs/config.md.
 
@@ -104,6 +105,33 @@ def load(path: Path | None = None) -> Loaded:
         loaded = _parse(data)
     _log_once(loaded.problems)
     return loaded
+
+
+class ConfigFile:
+    """The config at `path`, read again only when the file changes.
+
+    The daemon asks for its config on every event and about once a second while
+    idle. A `stat` tells whether the file changed (its modification time, size
+    or inode, so an editor's save-by-rename counts); only then is it parsed.
+    Safe to call from several threads: the cache is one tuple, swapped whole.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._cached: tuple[tuple[int, int, int] | None, Config] | None = None
+
+    def load(self) -> Config:
+        try:
+            st = self.path.stat()
+            stamp: tuple[int, int, int] | None = (st.st_mtime_ns, st.st_size, st.st_ino)
+        except OSError:
+            stamp = None  # missing or unreadable: `load` reports which
+        cached = self._cached
+        if cached is not None and cached[0] == stamp and stamp is not None:
+            return cached[1]
+        loaded = load(self.path).config
+        self._cached = (stamp, loaded)
+        return loaded
 
 
 # Problems last logged, so a bad file is logged once, not on every event.

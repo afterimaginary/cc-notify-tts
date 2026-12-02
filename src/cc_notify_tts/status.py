@@ -195,7 +195,7 @@ def _mute_line(muted: Muted | None, now: datetime) -> str:
 
 
 def _config_line(facts: Facts) -> str:
-    path = _tilde(facts.config_path)
+    path = client.tilde(facts.config_path)
     if not facts.config_exists:
         return f"{path} (no file, so every setting is its default)"
     problems = len(facts.loaded.problems)
@@ -277,13 +277,6 @@ def _duration(seconds: float) -> str:
     hours, rest = divmod(int(seconds), 3600)
     minutes = rest // 60
     return f"{hours} h {minutes} min" if minutes else f"{hours} h"
-
-
-def _tilde(path: Path) -> str:
-    try:
-        return f"~/{path.relative_to(Path.home())}"
-    except ValueError:
-        return str(path)
 
 
 def run() -> int:

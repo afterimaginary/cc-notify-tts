@@ -338,3 +338,59 @@ def test_a_failed_load_is_logged_not_raised(caplog: pytest.LogCaptureFixture) ->
         warm.update("tiny:1b")
         warm.close()
     assert "couldn't load tiny:1b: not running" in caplog.text
+
+
+class AlreadyLoaded(Recorder):
+    """A client whose model was loaded before the daemon's first load."""
+
+    def loaded_context(self, model: str) -> int | None:
+        return NUM_CTX
+
+
+def test_a_model_loaded_before_the_daemon_stays_loaded() -> None:
+    client = AlreadyLoaded()
+    warm = KeepWarm(client, Clock())
+    warm.update("tiny:1b")
+    warm.close()
+    assert client.calls == [("load", "tiny:1b")]
+
+
+def test_a_model_the_daemon_loaded_is_unloaded_again_after_a_reload() -> None:
+    client = Recorder()
+    warm = KeepWarm(client, Clock())
+    warm.update("tiny:1b")
+    warm.update(None)
+    warm.update("tiny:1b")
+    warm.close()
+    assert client.calls == [("load", "tiny:1b"), ("unload", "tiny:1b")] * 2
+
+
+def test_the_background_thread_starts_once_under_concurrent_submits() -> None:
+    client = Recorder()
+    warm = KeepWarm(client, Clock())
+    thread = warm._thread  # pyright: ignore[reportPrivateUsage]
+    start = thread.start
+
+    def slow_start() -> None:  # widens the window between the check and the start
+        time.sleep(0.05)
+        start()
+
+    thread.start = slow_start
+    barrier = threading.Barrier(8)
+    errors: list[BaseException] = []
+
+    def submit() -> None:
+        barrier.wait()
+        try:
+            warm.load_soon("tiny:1b")
+        except BaseException as e:  # Thread.start twice raises RuntimeError
+            errors.append(e)
+
+    threads = [threading.Thread(target=submit) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    warm.close()
+    assert errors == []
+    assert client.calls.count(("load", "tiny:1b")) == 8

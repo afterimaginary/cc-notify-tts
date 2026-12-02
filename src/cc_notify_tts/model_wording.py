@@ -25,6 +25,7 @@ from cc_notify_tts.wording import (
     SLOT,
     Wording,
     admits_failure,
+    as_mapping,
     capitalize,
     end_sentence,
     failing_tests,
@@ -34,6 +35,7 @@ from cc_notify_tts.wording import (
     plain,
     project_name,
     strip_end,
+    text_field,
 )
 
 MODEL_EVENTS = frozenset({EventKind.FINISHED, EventKind.QUESTION, EventKind.PERMISSION})
@@ -144,12 +146,12 @@ def request_for(note: Notification) -> Request | None:
     tests_failing = False
     match note.kind:
         case EventKind.FINISHED:
-            message = _text(payload, "last_assistant_message").strip()
+            message = text_field(payload, "last_assistant_message").strip()
             material = message[-INPUT_CHARS:]
             template = _FINISHED
             tests_failing = failing_tests(message) is not None
         case EventKind.QUESTION:
-            if _text(payload, "tool_name") == "ExitPlanMode":
+            if text_field(payload, "tool_name") == "ExitPlanMode":
                 return None
             material = _questions(payload)[:INPUT_CHARS]
             suffix = more_questions(_question_count(payload))
@@ -237,23 +239,23 @@ def write_detail(
 
 
 def _question_count(payload: Mapping[str, Any]) -> int:
-    raw: Any = _mapping(payload.get("tool_input")).get("questions")
+    raw: Any = as_mapping(payload.get("tool_input")).get("questions")
     return len(raw) if isinstance(raw, list) else 0  # pyright: ignore[reportUnknownArgumentType]
 
 
 def _questions(payload: Mapping[str, Any]) -> str:
-    tool_input = _mapping(payload.get("tool_input"))
+    tool_input = as_mapping(payload.get("tool_input"))
     raw: Any = tool_input.get("questions")
     lines: list[str] = []
     for item in raw if isinstance(raw, list) else []:  # pyright: ignore[reportUnknownVariableType]
-        question = _mapping(item)
-        text = _text(question, "question") or _text(question, "header")
+        question = as_mapping(item)
+        text = text_field(question, "question") or text_field(question, "header")
         if not text:
             continue
         lines.append(text.strip())
         options: Any = question.get("options")
         labels = [
-            _text(_mapping(o), "label")
+            text_field(as_mapping(o), "label")
             for o in (options if isinstance(options, list) else [])  # pyright: ignore[reportUnknownVariableType]
         ]
         if labels := [label for label in labels if label]:
@@ -262,11 +264,11 @@ def _questions(payload: Mapping[str, Any]) -> str:
 
 
 def _tool_call(payload: Mapping[str, Any]) -> str:
-    tool = _text(payload, "tool_name")
+    tool = text_field(payload, "tool_name")
     if not tool:
         return ""
     lines = [f"Tool: {tool}"]
-    for key, value in _mapping(payload.get("tool_input")).items():
+    for key, value in as_mapping(payload.get("tool_input")).items():
         shown = value if isinstance(value, str) else json.dumps(value)
         lines.append(f"{key}: {shown[:ARGUMENT_CHARS]}")
     return "\n".join(lines)
@@ -341,12 +343,3 @@ def _finish(text: str, kind: EventKind) -> str:
             return end_sentence(capitalize(text), "?")
         case _:
             return end_sentence(capitalize(text))
-
-
-def _mapping(value: Any) -> Mapping[str, Any]:
-    return value if isinstance(value, Mapping) else {}  # pyright: ignore[reportUnknownVariableType]
-
-
-def _text(payload: Mapping[str, Any], key: str) -> str:
-    value = payload.get(key)
-    return value if isinstance(value, str) else ""

@@ -143,6 +143,7 @@ class Daemon:
         is set; tests pass their own with `follow_front=False` and feed it.
         """
         self.paths = paths
+        self._config = config.ConfigFile(paths.config)
         self._make_speaker = make_speaker
         self._mute = mute if mute is not None else MuteFile(paths.state / MUTE_FILE_NAME)
         self._read_idle = read_idle
@@ -294,7 +295,7 @@ class Daemon:
         )
         timeline = Timeline("fire", "fire")
         timeline.mark("received")
-        cfg = config.load(self.paths.config).config
+        cfg = self._config.load()
         if message.get("always") is True:
             decision = Decision(True, "speaking: fired with --always")
         else:
@@ -386,7 +387,7 @@ class Daemon:
         self._gate_and_speak(note, event.fired_at, event.timeline)
 
     def _gate_and_speak(self, note: Notification, fired_at: float, timeline: Timeline) -> None:
-        cfg = config.load(self.paths.config).config
+        cfg = self._config.load()
         decision = self._decide(note, cfg)
         text = self._speak_if_allowed(note, cfg, decision, fired_at, timeline)
         if text is not None and note.kind in ANNOUNCEMENTS:
@@ -479,12 +480,12 @@ class Daemon:
         """Keep the model warm while wording is on and a session is open; otherwise unload it."""
         if self._keep_warm is None:
             return
-        cfg = config.load(self.paths.config).config.wording
+        cfg = self._config.load().wording
         wanted = cfg.ollama and bool(self._store.open_sessions(self._clock()))
         self._keep_warm.update(cfg.model if wanted else None)
 
     def _idle_timeout(self) -> float:
-        return config.load(self.paths.config).config.daemon.idle_timeout_minutes * 60
+        return self._config.load().daemon.idle_timeout_minutes * 60
 
     def _is_idle(self, timeout: float) -> bool:
         """No event for the idle timeout, and nothing left to say.
