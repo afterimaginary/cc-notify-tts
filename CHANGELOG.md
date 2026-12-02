@@ -19,7 +19,7 @@ All notable changes to this project are recorded here. Versions follow [Semantic
 
 ### Changed
 
-- The README leads with what it does, the demo and how to try it, with a short evidence summary and a "How this was built" section.
+- The README leads with what it does, the demo and how to try it, with a short evidence summary linking to the full evidence.
 - `STATE.md` and the brief moved to `docs/process/`.
 
 ## [0.1.0] - 2026-11-18

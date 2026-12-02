@@ -179,16 +179,6 @@ Hooks are async, so Claude Code doesn't wait for any of them. The one over its t
 
 `make ready` runs ruff, pyright in strict mode and 832 unit tests; the `verify` check that every PR must pass adds the integration tests, which start real daemons and hook processes. Nothing in either needs a model, Ollama or an audio device.
 
-## How this was built
-
-I wrote the [brief](docs/process/brief.md): the problem, what the first version had to do, what "done" meant and what was out of scope. My [Orchestral](https://github.com/afterimaginary/orchestral) agent fleet turned it into GitHub issues, and Claude Code workers wrote the code, up to three at once, each on its own branch.
-
-The first milestone, set out in the brief, was spikes to prove the risky parts before any product code: which hook events fire, whether a daemon started from a hook survives its session at full speed, and how fast Kokoro and Ollama are. Each result became a decision record. I stepped in for the design calls and the questions the agents brought me. Two of those calls are on the record: I approved the plugin's hook list from the spike's measurements ([ADR-0001](docs/decisions/0001-plugin-hook-events.md), [#1](https://github.com/afterimaginary/cc-notify-tts/issues/1)), and I ran the blind listening check that kept the smaller int8 voice model ([ADR-0012](docs/decisions/0012-kokoro-int8.md)).
-
-An agent that hadn't written the PR reviewed it against its issue and posted the review as a comment, as on 40 of the first 46 merged PRs. Every PR had to pass `verify` in CI before it merged.
-
-So far: 52 issues, 47 merged pull requests and 29 decision records in [docs/decisions/](docs/decisions/). Where the project stands is in [docs/process/STATE.md](docs/process/STATE.md).
-
 ## Limitations
 
 - **macOS only.** Presence comes from CoreGraphics and `lsappinfo`, and playback from `afplay`.

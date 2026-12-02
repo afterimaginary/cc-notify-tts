@@ -24,7 +24,7 @@ How each part works is in [docs/ARCHITECTURE.md](../ARCHITECTURE.md); decisions 
 
 ## Recently Done
 
-- README reordered for a quick read, with an evidence summary and "How this was built"; eval reports count Safe and Template outcomes; small daemon and shim fixes; `STATE.md` and the brief moved to `docs/process/` (#99)
+- README reordered for a quick read, with an evidence summary; eval reports count Safe and Template outcomes; small daemon and shim fixes; `STATE.md` and the brief moved to `docs/process/` (#99)
 - The public docs agree with each other, and the manual checks are tracked as issues (#85)
 - A choice is kept through a sub-label under an option (#84)
 - A choice is kept when Claude labels each option (#81)
