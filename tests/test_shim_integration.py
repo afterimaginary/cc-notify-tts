@@ -78,7 +78,11 @@ class Home:
         return [json.loads(line) for line in self.record.read_text().splitlines()]
 
     def requests(self) -> list[dict[str, Any]]:
-        return [r["request"] for r in self.records() if "request" in r]
+        """The events the daemon received, without the shim's version pings."""
+        return [r["request"] for r in self.records() if r.get("request", {}).get("type") == "event"]
+
+    def pings(self) -> int:
+        return sum(1 for r in self.records() if r.get("request", {}).get("type") == "ping")
 
     def shim_log(self) -> str:
         path = self.logs / "shim.log"
@@ -131,6 +135,10 @@ def test_every_fixture_reaches_the_daemon_which_the_first_hook_starts(home: Home
     assert started["cwd"] == "/", "the daemon holds no project folder open"
     assert len(home.requests()) == len(fixtures)
     assert "started the daemon" in home.shim_log()
+    # A version check after starting the daemon and one at SessionStart; the stand-in
+    # daemon reports no version, so the shim warns.
+    assert home.pings() == 2
+    assert "warning: the daemon is version None" in home.shim_log()
 
 
 def test_hooks_inside_tmux_name_the_host_on_announcing_events(home: Home) -> None:
@@ -153,6 +161,7 @@ def test_running_daemon_is_reused(home: Home) -> None:
     home.run_hook("Stop", stop)
     assert len([r for r in home.records() if "started" in r]) == 1
     assert len(home.requests()) == 2
+    assert home.pings() == 1  # only after starting it
 
 
 def test_without_setup_the_hook_does_nothing(home: Home) -> None:
