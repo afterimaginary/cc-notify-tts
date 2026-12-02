@@ -14,7 +14,7 @@ All notable changes to this project are recorded here. Versions follow [Semantic
 ### Fixed
 
 - **Ollama models you loaded stay loaded:** the daemon unloads the wording model only if it wasn't already loaded before the daemon's first load (ADR-0037).
-- **Keep-warm start-up race:** two threads asking to load the model at once no longer risk starting the keep-warm thread twice.
+- **Keep-warm start-up:** the keep-warm thread starts exactly once, even when two threads ask to load the model at the same moment.
 - **Config reads:** the daemon parses `config.toml` again only when the file changes, instead of about once a second while idle (ADR-0009).
 
 ### Changed
