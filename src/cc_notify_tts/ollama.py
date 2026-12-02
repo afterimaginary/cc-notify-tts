@@ -325,9 +325,11 @@ class KeepWarm:
                     if model not in self._ours:
                         self._ours[model] = self._was_unloaded(model)
                     self._client.load(model)
-                elif self._ours.pop(model, False):
+                elif self._ours.get(model, False):
                     self._client.unload(model)
+                    del self._ours[model]  # kept if the unload failed, so a later one retries
                 else:
+                    self._ours.pop(model, None)
                     log.info("left %s loaded: this daemon didn't load it", model)
             except OllamaError as e:
                 log.info("couldn't %s %s: %s", job, model, e)

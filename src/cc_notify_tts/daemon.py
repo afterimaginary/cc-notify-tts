@@ -44,7 +44,7 @@ from types import FrameType
 from typing import Any, Protocol
 
 from cc_notify_tts import __version__, config, fire
-from cc_notify_tts.client import MAX_MESSAGE_BYTES, is_answering, socket_path
+from cc_notify_tts.client import MAX_MESSAGE_BYTES, is_answering, log_dir, socket_path
 from cc_notify_tts.events import EventKind, Notification, announcement_ended, classify
 from cc_notify_tts.gate import Decision, MuteState, decide, read_presence
 from cc_notify_tts.model_wording import MODEL_EVENTS, write_detail
@@ -77,7 +77,7 @@ ANNOUNCEMENTS = frozenset({EventKind.STILL_RUNNING, EventKind.FINISHED})
 
 
 def default_log_path() -> Path:
-    return Path.home() / "Library" / "Logs" / "cc-notify-tts" / "daemon.log"
+    return log_dir() / "daemon.log"
 
 
 class Speaker(Protocol):

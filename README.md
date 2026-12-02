@@ -38,7 +38,7 @@ By default each one is spoken only when you're away: no keyboard or mouse input 
 
 - **Wording:** the default local model, `granite4:micro`, passes 47 of 60 hand-written cases; in 58 of 60 nothing wrong is spoken, because a rejected answer falls back to the built-in wording.
 - **Speed:** under 1 s from the end of a turn to the first sound (p95), and under 60 ms of hook work per Claude Code event (p95) once the background process is running.
-- **Method:** every number links to a decision record with its method and raw results; 832 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
+- **Method:** every number links to a decision record with its method and raw results; 834 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
 
 ## Install
 
@@ -132,29 +132,29 @@ Every number here was measured, and each links to the decision record (ADR) with
 
 The wording eval sends hand-written hook payloads (finished turns, questions and permission requests) to each model with the daemon's own prompt and guards, and checks each answer: would the daemon speak it, does it keep the detail that matters, does it claim anything wrong, and does it fit the length. A **pass** is all four. Ollama 0.40.16, the default tag of each model, temperature 0, `num_ctx` 2048. At temperature 0 the answers repeat exactly between runs, so a difference in counts is real; latency varies by about ±5% ([ADR-0016](docs/decisions/0016-wording-eval.md)).
 
-A rejected answer isn't a pass, but nothing wrong is heard: the daemon speaks the built-in wording instead. So the tables also count **Safe**, every case where nothing the case forbids is spoken, and **Invented**, a model detail with a wrong claim in it, which is the failure a listener hears. **Model detail** counts the answers the guards let through.
+A rejected answer isn't a pass, but nothing wrong is heard: the daemon speaks the built-in wording instead. So the tables also count **Safe**, every case where nothing the case forbids is spoken, and **Invented**, a model detail with a wrong claim in it, which is the failure a listener hears. **Model detail** counts the answers the guards let through, and **Detail kept** those that also keep the detail the case requires.
 
 **Ten models, 48 cases.** All ten ran the 48 cases the eval had when the default was chosen ([ADR-0018](docs/decisions/0018-default-wording-model.md)):
 
-| Model | Digest | Pass | Safe | Model detail | Invented | p50 ms | p95 ms | Resident |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`granite4:micro`** (default) | `89962fcc7523` | **42** | 47 | 46 | 1 | 176 | 250 | 2.18 GiB |
-| `qwen3.5:4b` | `7f3251fa6878` | **42** | 48 | 44 | 0 | 248 | 362 | 9.24 GiB |
-| `phi4-mini:3.8b` | `78fad5d182a7` | 41 | 48 | 47 | 0 | 197 | 336 | 2.64 GiB |
-| `llama3.2:3b` | `a80c4f17acd5` | 40 | 46 | 47 | 2 | 166 | 242 | 2.16 GiB |
-| `qwen3.5:2b` | `dfaf2605162e` | 40 | 48 | 43 | 0 | 140 | 256 | 5.01 GiB |
-| `gemma3:4b` | `68ceab7e468a` | 39 | 48 | 43 | 0 | 271 | 379 | 2.17 GiB |
-| `gemma3:1b` | `97558784bdc9` | 36 | 47 | 47 | 1 | 84 | 162 | 0.82 GiB |
-| `llama3.2:1b` | `baf6a787fdff` | 34 | 48 | 42 | 0 | 74 | 103 | 1.35 GiB |
-| `qwen3:1.7b` | `8f68893c685c` | 33 | 48 | 40 | 0 | 107 | 231 | 1.13 GiB |
-| `qwen3:4b` | `359d7dd4bcda` | 0 | 48 | 16 | 0 | 471 | 622 | 2.68 GiB |
+| Model | Digest | Pass | Safe | Model detail | Detail kept | Invented | p50 ms | p95 ms | Resident |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **`granite4:micro`** (default) | `89962fcc7523` | **42** | 47 | 46 | 43 | 1 | 176 | 250 | 2.18 GiB |
+| `qwen3.5:4b` | `7f3251fa6878` | **42** | 48 | 44 | 43 | 0 | 248 | 362 | 9.24 GiB |
+| `phi4-mini:3.8b` | `78fad5d182a7` | 41 | 48 | 47 | **45** | 0 | 197 | 336 | 2.64 GiB |
+| `llama3.2:3b` | `a80c4f17acd5` | 40 | 46 | 47 | 41 | 2 | 166 | 242 | 2.16 GiB |
+| `qwen3.5:2b` | `dfaf2605162e` | 40 | 48 | 43 | 40 | 0 | 140 | 256 | 5.01 GiB |
+| `gemma3:4b` | `68ceab7e468a` | 39 | 48 | 43 | 39 | 0 | 271 | 379 | 2.17 GiB |
+| `gemma3:1b` | `97558784bdc9` | 36 | 47 | 47 | 36 | 1 | 84 | 162 | 0.82 GiB |
+| `llama3.2:1b` | `baf6a787fdff` | 34 | 48 | 42 | 34 | 0 | 74 | 103 | 1.35 GiB |
+| `qwen3:1.7b` | `8f68893c685c` | 33 | 48 | 40 | 35 | 0 | 107 | 231 | 1.13 GiB |
+| `qwen3:4b` | `359d7dd4bcda` | 0 | 48 | 16 | 0 | 0 | 471 | 622 | 2.68 GiB |
 
 **Two models, 60 cases.** The eval has since grown to 60 cases. Only the default and `llama3.2:3b` ran all 60; the other eight weren't rerun ([ADR-0036](docs/decisions/0036-answer-only-turns.md)):
 
-| Model | Pass | Safe | Model detail | Invented | p50 ms | p95 ms |
-| --- | --- | --- | --- | --- | --- | --- |
-| **`granite4:micro`** (default) | **47** | 58 | 52 | 2 | 159 | 235 |
-| `llama3.2:3b` | 42 | 58 | 49 | 2 | 149 | 230 |
+| Model | Pass | Safe | Model detail | Detail kept | Invented | p50 ms | p95 ms |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **`granite4:micro`** (default) | **47** | 58 | 52 | 49 | 2 | 159 | 235 |
+| `llama3.2:3b` | 42 | 58 | 49 | 44 | 2 | 149 | 230 |
 
 `granite4:micro` is the default because it passed the most cases and its wrong answers were vague rather than harmful. `qwen3.5:4b` tied on passes but holds 9.24 GiB for as long as a session is open, and `llama3.2:3b`, two cases behind, said rows were deleted when they weren't ([ADR-0018](docs/decisions/0018-default-wording-model.md)). The full reports, with every failing answer and the full digests, are [evals/results/2026-11-18-3.md](evals/results/2026-11-18-3.md) (48 cases) and [evals/results/2026-11-18-12.md](evals/results/2026-11-18-12.md) (60 cases). `make eval MODELS="…"` reruns it ([evals/README.md](evals/README.md)).
 
@@ -177,7 +177,7 @@ Hooks are async, so Claude Code doesn't wait for any of them. The one over its t
 
 ### Tests
 
-`make ready` runs ruff, pyright in strict mode and 832 unit tests; the `verify` check that every PR must pass adds the integration tests, which start real daemons and hook processes. Nothing in either needs a model, Ollama or an audio device.
+`make ready` runs ruff, pyright in strict mode and 834 unit tests; the `verify` check that every PR must pass adds the integration tests, which start real daemons and hook processes. Nothing in either needs a model, Ollama or an audio device.
 
 ## Limitations
 

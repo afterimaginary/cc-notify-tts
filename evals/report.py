@@ -50,8 +50,8 @@ def render(results: Results) -> str:
         "that isn't Invented.",
         "- **Spoken:** passed the guards, so the daemon would speak the model's detail "
         "instead of the template's.",
-        "- **Template:** the guards rejected the answer, so the daemon would speak the "
-        "template's detail. Not a pass, but not wrong either.",
+        "- **Template:** the guards rejected the answer, or Ollama didn't answer, so the "
+        "daemon would speak the template's detail. Not a pass, but not wrong either.",
         "- **Detail kept:** spoken, with every required detail.",
         "- **Invented:** spoken, with something the case forbids (a plausible but wrong "
         "claim, name or number). The one outcome the eval can see that tells the "

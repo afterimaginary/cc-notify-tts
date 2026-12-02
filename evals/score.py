@@ -180,7 +180,7 @@ class Summary:
 
     @property
     def template(self) -> int:
-        """Answers the guards rejected, so the template's detail is spoken instead."""
+        """Answers the guards rejected or Ollama didn't give, so the template is spoken."""
         return self.cases - self.spoken
 
     @property

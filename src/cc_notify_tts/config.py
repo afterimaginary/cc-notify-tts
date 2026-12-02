@@ -111,23 +111,24 @@ class ConfigFile:
     """The config at `path`, read again only when the file changes.
 
     The daemon asks for its config on every event and about once a second while
-    idle. A `stat` tells whether the file changed (its modification time, size
-    or inode, so an editor's save-by-rename counts); only then is it parsed.
+    idle. A `stat` tells whether the file changed (its modification or status
+    change time, size or inode, so an editor's save-by-rename and a permission
+    fix count); only then is it parsed.
     Safe to call from several threads: the cache is one tuple, swapped whole.
     """
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self._cached: tuple[tuple[int, int, int] | None, Config] | None = None
+        self._cached: tuple[tuple[int, ...] | None, Config] | None = None
 
     def load(self) -> Config:
         try:
             st = self.path.stat()
-            stamp: tuple[int, int, int] | None = (st.st_mtime_ns, st.st_size, st.st_ino)
+            stamp: tuple[int, ...] | None = (st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino)
         except OSError:
-            stamp = None  # missing or unreadable: `load` reports which
+            stamp = None  # missing or unreadable: parsed again once it changes
         cached = self._cached
-        if cached is not None and cached[0] == stamp and stamp is not None:
+        if cached is not None and cached[0] == stamp:
             return cached[1]
         loaded = load(self.path).config
         self._cached = (stamp, loaded)

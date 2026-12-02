@@ -42,8 +42,6 @@ The first release: Claude Code speaks one sentence about what it finished or wha
 
 The Python package is versioned 0.1.0. The plugin manifests deliberately carry no version, so Claude Code treats each commit as the plugin's version: every push reaches `claude plugin update`, and the hooks stay in step with the package that `uv tool upgrade` installs from the same repository (ADR-0014).
 
-[Unreleased]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/afterimaginary/cc-notify-tts/releases/tag/v0.1.0
 
 ### Also in the v0.1.0 tag, added
 
@@ -62,3 +60,7 @@ The Python package is versioned 0.1.0. The plugin manifests deliberately carry n
 - **Sub-labels under options:** a label under a bare option label, such as "**Pros:**" below "### Option A", no longer drops the choice, so "Here are two options:" with pros listed under each option is spoken as "Here are two options: faster." (#83).
 - **App names in reasons:** gate reasons and `status` name common browsers, editors and everyday apps, such as Chrome, Safari, Cursor and Slack, instead of showing their bundle ids (#64).
 - **Phonemizer warning:** speaking a sentence with a number or a commit hash in it no longer logs `words count mismatch` in `daemon.log`. Other speech warnings and errors are still logged (ADR-0034, #65).
+
+[Unreleased]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/afterimaginary/cc-notify-tts/releases/tag/v0.1.0

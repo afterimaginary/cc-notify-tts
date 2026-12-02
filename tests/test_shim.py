@@ -219,3 +219,19 @@ def test_other_events_to_a_running_daemon_send_no_ping(
     monkeypatch.setattr(client, "request", _answering("0.0.9", pings))
     shim.main(["Stop"], b'{"hook_event_name": "Stop"}', {}, 0.0)
     assert pings == []
+
+
+def test_a_daemon_the_shim_started_is_version_checked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pings: list[dict[str, Any]] = []
+
+    def started(*_args: Any) -> tuple[dict[str, Any], bool]:
+        return {"ok": True}, True
+
+    monkeypatch.setattr(client, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(client, "deliver", started)
+    monkeypatch.setattr(client, "request", _answering("0.0.9", pings))
+    shim.main(["Stop"], b'{"hook_event_name": "Stop"}', {}, 0.0)
+    assert pings == [{"type": "ping"}]
+    assert "the daemon is version 0.0.9" in (tmp_path / "shim.log").read_text()

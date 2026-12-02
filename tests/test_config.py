@@ -281,3 +281,5 @@ def test_config_file_parses_again_only_when_the_file_changes(
 
     path.unlink()
     assert watched.load() == config.Config()
+    assert watched.load() == config.Config()
+    assert len(parses) == 3  # a missing file isn't looked for again until it appears

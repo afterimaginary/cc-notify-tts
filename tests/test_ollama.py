@@ -394,3 +394,30 @@ def test_the_background_thread_starts_once_under_concurrent_submits() -> None:
     warm.close()
     assert errors == []
     assert client.calls.count(("load", "tiny:1b")) == 8
+
+
+class Unsure(Recorder):
+    """A client whose /api/ps can't be read, and whose first unload fails."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.unloads_to_fail = 1
+
+    def loaded_context(self, model: str) -> int | None:
+        raise OllamaError("no answer within 0.5 s")
+
+    def unload(self, model: str) -> None:
+        super().unload(model)
+        if self.unloads_to_fail:
+            self.unloads_to_fail -= 1
+            raise OllamaError("not running")
+
+
+def test_a_model_is_taken_as_the_daemons_when_ollama_cant_say_and_a_failed_unload_retries() -> None:
+    client = Unsure()
+    warm = KeepWarm(client, Clock())
+    warm.update("tiny:1b")
+    warm.update(None)  # the unload fails
+    warm.update("tiny:1b")
+    warm.close()  # still the daemon's, so it unloads again
+    assert client.calls == [("load", "tiny:1b"), ("unload", "tiny:1b")] * 2
