@@ -174,6 +174,21 @@ class Summary:
     # Per event: [passed, cases].
     by_event: dict[str, list[int]] = field(default_factory=dict[str, list[int]])
 
+    # What the listener hears. A rejected answer isn't a pass, but it isn't
+    # harmful either: the daemon speaks the template instead. Only a spoken
+    # detail with an invented claim tells the listener something wrong.
+
+    @property
+    def template(self) -> int:
+        """Answers the guards rejected or Ollama didn't give, so the template is spoken."""
+        return self.cases - self.spoken
+
+    @property
+    def safe(self) -> int:
+        """Cases where nothing the case forbids is spoken: the model's detail has none of
+        it, or the template is spoken."""
+        return self.cases - self.invented
+
 
 def summarize(scores: Sequence[Score], latencies_ms: Sequence[float], budget_ms: float) -> Summary:
     rejected = Counter(rejection(s.reason) for s in scores if not s.spoken)

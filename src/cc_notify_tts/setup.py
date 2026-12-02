@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from cc_notify_tts import models
+from cc_notify_tts import client, models
 
 PLUGIN = "cc-notify-tts"
 MARKETPLACE = "afterimaginary/cc-notify-tts"
@@ -28,12 +28,8 @@ class StepError(Exception):
     """A setup step failed. The message is for the user."""
 
 
-def default_data_dir() -> Path:
-    return Path.home() / "Library" / "Application Support" / "cc-notify-tts"
-
-
 def run(data: Path | None = None) -> int:
-    data = default_data_dir() if data is None else data
+    data = client.data_dir() if data is None else data
     steps = [
         ("Linking Python for the hooks", lambda: _link_hook_python(data)),
         ("Linking the daemon's environment", lambda: _link_venv(data)),

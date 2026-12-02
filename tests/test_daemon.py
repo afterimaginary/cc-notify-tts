@@ -176,6 +176,7 @@ def test_wording_off_never_asks_the_model(tmp_path: Path) -> None:
 def test_model_kept_warm_while_a_session_is_open_and_unloaded_after(tmp_path: Path) -> None:
     ollama = FakeOllama("Added backoff to the forecast fetcher.")
     daemon, _ = worded(tmp_path, ollama, '[wording]\nmodel = "tiny:1b"\n')
+    ollama.context = None  # not loaded before the daemon loads it, so the daemon unloads it
     daemon._update_keep_warm()  # pyright: ignore[reportPrivateUsage]
     end = json.loads((FIXTURES / "session_end.json").read_text())
     daemon._handle_event(Received(end, NOW, None, Timeline("SessionEnd", "s1")))  # pyright: ignore[reportPrivateUsage]

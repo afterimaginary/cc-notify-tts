@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+import cc_notify_tts
 from cc_notify_tts import client, setup, shim
 
 REPO = Path(__file__).resolve().parents[1]
@@ -164,3 +165,73 @@ def test_manifests_match_what_setup_installs() -> None:
     # The plugin's version is the commit, so every push reaches `claude plugin update` (ADR-0014).
     assert "version" not in plugin
     assert "version" not in marketplace["plugins"][0]
+
+
+def _answering(version: str, pings: list[dict[str, Any]]) -> Any:
+    def request(_path: Path, message: dict[str, Any], *_args: Any) -> dict[str, Any]:
+        pings.append(message)
+        return {"ok": True, "pid": 4242, "version": version}
+
+    return request
+
+
+def _no_host(*_args: Any) -> None:
+    return None
+
+
+def _delivered(*_args: Any) -> tuple[dict[str, Any], bool]:
+    return {"ok": True}, False
+
+
+def test_a_daemon_of_another_version_is_logged_at_session_start(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pings: list[dict[str, Any]] = []
+    monkeypatch.setattr(client, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(client, "deliver", _delivered)
+    monkeypatch.setattr(client, "request", _answering("0.0.9", pings))
+    monkeypatch.setattr("cc_notify_tts.host_app.identify", _no_host)
+    shim.main(["SessionStart"], b'{"hook_event_name": "SessionStart"}', {}, 0.0)
+    assert pings == [{"type": "ping"}]
+    log = (tmp_path / "shim.log").read_text()
+    assert f"the daemon is version 0.0.9 but the plugin is {cc_notify_tts.__version__}" in log
+
+
+def test_a_daemon_of_the_same_version_logs_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pings: list[dict[str, Any]] = []
+    monkeypatch.setattr(client, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(client, "deliver", _delivered)
+    monkeypatch.setattr(client, "request", _answering(cc_notify_tts.__version__, pings))
+    monkeypatch.setattr("cc_notify_tts.host_app.identify", _no_host)
+    shim.main(["SessionStart"], b'{"hook_event_name": "SessionStart"}', {}, 0.0)
+    assert pings == [{"type": "ping"}]
+    assert not (tmp_path / "shim.log").exists()
+
+
+def test_other_events_to_a_running_daemon_send_no_ping(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pings: list[dict[str, Any]] = []
+    monkeypatch.setattr(client, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(client, "deliver", _delivered)
+    monkeypatch.setattr(client, "request", _answering("0.0.9", pings))
+    shim.main(["Stop"], b'{"hook_event_name": "Stop"}', {}, 0.0)
+    assert pings == []
+
+
+def test_a_daemon_the_shim_started_is_version_checked(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pings: list[dict[str, Any]] = []
+
+    def started(*_args: Any) -> tuple[dict[str, Any], bool]:
+        return {"ok": True}, True
+
+    monkeypatch.setattr(client, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(client, "deliver", started)
+    monkeypatch.setattr(client, "request", _answering("0.0.9", pings))
+    shim.main(["Stop"], b'{"hook_event_name": "Stop"}', {}, 0.0)
+    assert pings == [{"type": "ping"}]
+    assert "the daemon is version 0.0.9" in (tmp_path / "shim.log").read_text()

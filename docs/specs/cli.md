@@ -34,7 +34,7 @@ Whether it would speak now for each event, and why. It prints:
 - **Recent decisions:** the daemon's last five gate decisions, with their reasons, when it's running.
 
 ```
-Daemon    running, pid 4242, version 0.1.0, speech ready
+Daemon    running, pid 4242, version 0.1.1, speech ready
 Mute      off
 Config    ~/Library/Application Support/cc-notify-tts/config.toml (no file, so every setting is its default)
 Presence  last input 2 s ago (away after 20 s); Terminal in front

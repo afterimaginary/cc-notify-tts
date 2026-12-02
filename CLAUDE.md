@@ -1,6 +1,6 @@
 # cc-notify-tts
 
-Configurable, summarized voice notifications for Claude Code on macOS: a Claude Code plugin whose hooks send events to a small local daemon that writes one sentence and speaks it with Kokoro. What's being built: [docs/brief.md](docs/brief.md). Progress: [STATE.md](STATE.md).
+Configurable, summarized voice notifications for Claude Code on macOS: a Claude Code plugin whose hooks send events to a small local daemon that writes one sentence and speaks it with Kokoro. What's being built: [docs/process/brief.md](docs/process/brief.md). Progress: [docs/process/STATE.md](docs/process/STATE.md).
 
 ## Verification
 

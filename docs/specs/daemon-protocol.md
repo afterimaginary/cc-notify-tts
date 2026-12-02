@@ -1,6 +1,6 @@
 # Daemon protocol
 
-How the hook shim and the CLI talk to the daemon. The protocol is internal: the shim and the CLI ship with the daemon, so there's no versioning. The decisions behind it are in ADR-0013.
+How the hook shim and the CLI talk to the daemon. The protocol is internal: the shim and the CLI ship with the daemon, so there's no versioning. The plugin and the installed tool are updated separately, though, so the shim compares the daemon's `ping` version with its own at `SessionStart` and after starting the daemon, and logs a warning to `shim.log` when they differ. The decisions behind it are in ADR-0013.
 
 Code: `src/cc_notify_tts/daemon.py` (`Daemon.handle_request`) and `src/cc_notify_tts/client.py` (`request()`, `is_answering()` and `deliver()` for the shim and the CLI).
 
@@ -22,7 +22,7 @@ Answered as soon as the daemon has bound its socket, before the speech model loa
 ```
 
 ```json
-{"ok": true, "pid": 4242, "version": "0.1.0"}
+{"ok": true, "pid": 4242, "version": "0.1.1"}
 ```
 
 ### `event`
@@ -77,7 +77,7 @@ What the daemon is doing, for `cc-notify-tts status`.
 {
   "ok": true,
   "pid": 4242,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "started_at": 1763452700.0,
   "last_event_at": 1763452800.2,
   "idle_timeout_seconds": 7200.0,

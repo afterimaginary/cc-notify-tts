@@ -402,7 +402,8 @@ def test_the_report_has_the_table_and_the_failures() -> None:
     text = render(results("Added backoff to the fetcher."))
     assert text.startswith("# Wording eval, 2026-11-18\n")
     assert "Ollama 0.0.1 on Apple M1, 16 GiB, macOS 27.0. 2 cases" in text
-    assert "| `tiny:1b` | 1/2 (50%) | 2/2 (100%) | 1/2 (50%) | 0 | 0 | 0 | 0 |" in text
+    row = "| `tiny:1b` | 1/2 (50%) | 2/2 (100%) | 2/2 (100%) | 0 | 1/2 (50%) | 0 | 0 | 0 | 0 |"
+    assert row in text
     assert "| `tiny:1b` | `abc123` | 2048 | 1.00 GiB | 1.00 GiB | 0 | 2.5 |" in text
     assert "| `question-retries` | missing 'retr*' | Did something. |" in text
 
@@ -476,3 +477,16 @@ def test_compare_shows_differences_and_changed_answers() -> None:
 def test_score_failures_list_each_check() -> None:
     s = Score("c", EventKind.PERMISSION, "x", "push it", "ok", ("force push",), ("pull",), 11)
     assert s.failures() == ["missing 'force push'", "invented 'pull'", "11 words, asked for 10"]
+
+
+def test_a_rejected_answer_is_safe_and_an_invented_one_is_not() -> None:
+    finished = EventKind.FINISHED
+    scores = [
+        Score("passes", finished, "Added backoff.", "Added backoff.", "ok", words=2),
+        Score("rejected", finished, "It added backoff.", None, "starts with a pronoun"),
+        Score("invented", finished, "Added Redis.", "Added Redis.", "ok", invented=("redis",)),
+    ]
+    summary = summarize(scores, [100.0, 100.0, 100.0], 1000.0)
+    assert (summary.passed, summary.spoken, summary.invented) == (1, 2, 1)
+    assert summary.template == 1  # the guards rejected it, so the template is spoken
+    assert summary.safe == 2  # everything but the invented claim

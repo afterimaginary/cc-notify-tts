@@ -3,7 +3,8 @@
 Every request carries `num_ctx` 2048 and `keep_alive` 1h, so the model stays
 loaded at one small context (ADR-0003). `KeepWarm` loads the model while a
 session is open, repeats a load-only ping inside the `keep_alive`, and unloads
-it once no session is open or the daemon exits.
+it once no session is open or the daemon exits, if the daemon was the one that
+loaded it.
 
 The address is `OLLAMA_HOST` when it names this machine, and the default
 otherwise, so wording never leaves the machine (ADR-0029).
@@ -260,7 +261,9 @@ class KeepWarm:
     The daemon's event worker calls `update` with the model to keep warm, or
     None when no session is open or wording is off, after each event and when
     `ping_due()` says so. Loads, pings and unloads run in order on one
-    background thread, so a slow load never holds up an event.
+    background thread, so a slow load never holds up an event. A model that was
+    already loaded before the first load, by the user or another client, is left
+    loaded: only a model this daemon loaded is unloaded.
     """
 
     def __init__(self, client: Client, clock: Callable[[], float] = time.monotonic) -> None:
@@ -269,6 +272,12 @@ class KeepWarm:
         self._jobs: queue.SimpleQueue[tuple[str, str] | None] = queue.SimpleQueue()
         self._thread = threading.Thread(target=self._work, name="keep-warm", daemon=True)
         self._started = False
+        # `update` runs on the event worker and `load_soon` on whichever thread
+        # words a sentence, so starting the thread is guarded.
+        self._start_lock = threading.Lock()
+        # Per model, whether this daemon loaded it (it wasn't loaded before the
+        # first load). Only the background thread reads or writes it.
+        self._ours: dict[str, bool] = {}
         # The model being kept warm, and when it was last pinged.
         self._model: str | None = None
         self._pinged_at = 0.0
@@ -302,9 +311,10 @@ class KeepWarm:
         self._submit("load", model)
 
     def _submit(self, job: str, model: str) -> None:
-        if not self._started:
-            self._thread.start()
-            self._started = True
+        with self._start_lock:
+            if not self._started:
+                self._thread.start()
+                self._started = True
         self._jobs.put((job, model))
 
     def _work(self) -> None:
@@ -312,10 +322,23 @@ class KeepWarm:
             job, model = item
             try:
                 if job == "load":
+                    if model not in self._ours:
+                        self._ours[model] = self._was_unloaded(model)
                     self._client.load(model)
-                else:
+                elif self._ours.get(model, False):
                     self._client.unload(model)
+                    del self._ours[model]  # kept if the unload failed, so a later one retries
+                else:
+                    self._ours.pop(model, None)
+                    log.info("left %s loaded: this daemon didn't load it", model)
             except OllamaError as e:
                 log.info("couldn't %s %s: %s", job, model, e)
             except Exception:
                 log.exception("couldn't %s %s", job, model)
+
+    def _was_unloaded(self, model: str) -> bool:
+        """Whether `model` isn't loaded yet. If Ollama can't say, assume it isn't."""
+        try:
+            return self._client.loaded_context(model) is None
+        except OllamaError:
+            return True

@@ -1,6 +1,7 @@
 """Config loading: defaults, every key, and falling back on bad input."""
 
 import logging
+import os
 from datetime import time
 from pathlib import Path
 
@@ -253,3 +254,32 @@ def test_spec_example_loads_cleanly_and_names_every_key(tmp_path: Path) -> None:
         "voice",
     ):
         assert key in example
+
+
+def test_config_file_parses_again_only_when_the_file_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text("[daemon]\nidle_timeout_minutes = 5\n")
+    parses: list[Path | None] = []
+    real_load = config.load
+
+    def counting_load(p: Path | None = None) -> config.Loaded:
+        parses.append(p)
+        return real_load(p)
+
+    monkeypatch.setattr(config, "load", counting_load)
+    watched = config.ConfigFile(path)
+    assert watched.load().daemon.idle_timeout_minutes == 5
+    assert watched.load().daemon.idle_timeout_minutes == 5
+    assert len(parses) == 1
+
+    path.write_text("[daemon]\nidle_timeout_minutes = 30\n")
+    os.utime(path, ns=(1, 1))  # a different modification time, whatever the clock
+    assert watched.load().daemon.idle_timeout_minutes == 30
+    assert len(parses) == 2
+
+    path.unlink()
+    assert watched.load() == config.Config()
+    assert watched.load() == config.Config()
+    assert len(parses) == 3  # a missing file isn't looked for again until it appears
