@@ -4,23 +4,23 @@ All notable changes to this project are recorded here. Versions follow [Semantic
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
 ### Added
 
-- **`OLLAMA_HOST` on this machine:** wording asks Ollama at `OLLAMA_HOST` when it names this machine (`localhost`, a loopback address, `0.0.0.0` or `::`), so Ollama on another local port still writes the detail. An `OLLAMA_HOST` on another machine is ignored with a log line, so wording stays local, and `doctor` shows the address in use (ADR-0029, #44).
+- **Version check:** the hook shim logs a warning to `shim.log` when the running daemon's version isn't the plugin's, at `SessionStart` and after starting the daemon, since the plugin and the installed tool are updated separately.
+- **Safe outcomes in eval reports:** next to Pass, each report counts Safe (nothing the case forbids is spoken, including when the guards reject an answer and the template is spoken) and Template (rejected answers). The recorded runs are unchanged; their reports are re-rendered from them. The README's eval tables say which models ran 48 cases and which ran 60.
 
 ### Fixed
 
-- **Answer-only turns:** the default model words most turns that only answer a question as what it explained ("Explained convert.py's three temperature conversion functions.") instead of work done ("Converted temperatures…"), and a turn that stops partway to ask you something still says it stopped or what it asked. Three answer-only eval cases and a second stop-and-ask case cover them (ADR-0036, #63).
-- **Failing tests, more phrasings:** "the test suite still has 2 failures", "tests are still red", "test_a is failing" and "the test for leap years fails" now count as failing tests, while "still broken" about something other than tests no longer does. A failure cut from a long sentence keeps what failed ("Two tests, test_a and test_b, still fail."), model wording that gives a test summary ("41 passed, 2 failed") is accepted, and the guard checks the whole message, not only the part the model sees (ADR-0033, #62).
-- **Eval results match the current guards:** the recorded eval runs in `evals/results/` are re-scored from their recorded answers with today's guards, `python -m evals.rescore` does it again after a guard change, and `make ready` fails until it has. Answers recorded before ADR-0021's guard that report failing tests as a success now count as rejected; no pass count changes (ADR-0016, ADR-0018, #74).
-- **Detached tmux sessions:** a session in a detached tmux no longer keeps the app it was last attached from, so it counts as away and is spoken, and the next hook after reattaching names the new app (ADR-0030, #47).
-- **Abbreviations in the detail:** the spoken detail no longer stops at an abbreviation such as "e.g." or "i.e." as if it ended the first sentence (#36).
-- **Inline lead-ins:** a finished turn whose last message opens with a lead-in such as "Here's what was done:" or "Summary:" is spoken without it, starting at what the lead-in introduces (#50).
-- **One-line choices:** a lead-in that introduces options or ways to do something, such as "Here are two options: keep the cache or drop it.", is kept, inline or on its own line above a list, so the choice isn't heard as an instruction (#73).
-- **Labelled options:** a message that labels each option, such as "**Option A: Keep the cache**", "### Option 1: keep the cache" or "### Option A" above its description, is spoken with the first option's label ("Here are two options: keep the cache."), not only its description, so it's still heard as a choice (#80).
-- **Sub-labels under options:** a label under a bare option label, such as "**Pros:**" below "### Option A", no longer drops the choice, so "Here are two options:" with pros listed under each option is spoken as "Here are two options: faster." (#83).
-- **App names in reasons:** gate reasons and `status` name common browsers, editors and everyday apps, such as Chrome, Safari, Cursor and Slack, instead of showing their bundle ids (#64).
-- **Phonemizer warning:** speaking a sentence with a number or a commit hash in it no longer logs `words count mismatch` in `daemon.log`. Other speech warnings and errors are still logged (ADR-0034, #65).
+- **Ollama models you loaded stay loaded:** the daemon unloads the wording model only if it wasn't already loaded before the daemon's first load (ADR-0037).
+- **Keep-warm start-up race:** two threads asking to load the model at once no longer risk starting the keep-warm thread twice.
+- **Config reads:** the daemon parses `config.toml` again only when the file changes, instead of about once a second while idle (ADR-0009).
+
+### Changed
+
+- The README leads with what it does, the demo and how to try it, with a short evidence summary and a "How this was built" section.
+- `STATE.md` and the brief moved to `docs/process/`.
 
 ## [0.1.0] - 2026-11-18
 
@@ -44,3 +44,21 @@ The Python package is versioned 0.1.0. The plugin manifests deliberately carry n
 
 [Unreleased]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/afterimaginary/cc-notify-tts/releases/tag/v0.1.0
+
+### Also in the v0.1.0 tag, added
+
+- **`OLLAMA_HOST` on this machine:** wording asks Ollama at `OLLAMA_HOST` when it names this machine (`localhost`, a loopback address, `0.0.0.0` or `::`), so Ollama on another local port still writes the detail. An `OLLAMA_HOST` on another machine is ignored with a log line, so wording stays local, and `doctor` shows the address in use (ADR-0029, #44).
+
+### Also in the v0.1.0 tag, fixed
+
+- **Answer-only turns:** the default model words most turns that only answer a question as what it explained ("Explained convert.py's three temperature conversion functions.") instead of work done ("Converted temperatures…"), and a turn that stops partway to ask you something still says it stopped or what it asked. Three answer-only eval cases and a second stop-and-ask case cover them (ADR-0036, #63).
+- **Failing tests, more phrasings:** "the test suite still has 2 failures", "tests are still red", "test_a is failing" and "the test for leap years fails" now count as failing tests, while "still broken" about something other than tests no longer does. A failure cut from a long sentence keeps what failed ("Two tests, test_a and test_b, still fail."), model wording that gives a test summary ("41 passed, 2 failed") is accepted, and the guard checks the whole message, not only the part the model sees (ADR-0033, #62).
+- **Eval results match the current guards:** the recorded eval runs in `evals/results/` are re-scored from their recorded answers with today's guards, `python -m evals.rescore` does it again after a guard change, and `make ready` fails until it has. Answers recorded before ADR-0021's guard that report failing tests as a success now count as rejected; no pass count changes (ADR-0016, ADR-0018, #74).
+- **Detached tmux sessions:** a session in a detached tmux no longer keeps the app it was last attached from, so it counts as away and is spoken, and the next hook after reattaching names the new app (ADR-0030, #47).
+- **Abbreviations in the detail:** the spoken detail no longer stops at an abbreviation such as "e.g." or "i.e." as if it ended the first sentence (#36).
+- **Inline lead-ins:** a finished turn whose last message opens with a lead-in such as "Here's what was done:" or "Summary:" is spoken without it, starting at what the lead-in introduces (#50).
+- **One-line choices:** a lead-in that introduces options or ways to do something, such as "Here are two options: keep the cache or drop it.", is kept, inline or on its own line above a list, so the choice isn't heard as an instruction (#73).
+- **Labelled options:** a message that labels each option, such as "**Option A: Keep the cache**", "### Option 1: keep the cache" or "### Option A" above its description, is spoken with the first option's label ("Here are two options: keep the cache."), not only its description, so it's still heard as a choice (#80).
+- **Sub-labels under options:** a label under a bare option label, such as "**Pros:**" below "### Option A", no longer drops the choice, so "Here are two options:" with pros listed under each option is spoken as "Here are two options: faster." (#83).
+- **App names in reasons:** gate reasons and `status` name common browsers, editors and everyday apps, such as Chrome, Safari, Cursor and Slack, instead of showing their bundle ids (#64).
+- **Phonemizer warning:** speaking a sentence with a number or a commit hash in it no longer logs `words count mismatch` in `daemon.log`. Other speech warnings and errors are still logged (ADR-0034, #65).

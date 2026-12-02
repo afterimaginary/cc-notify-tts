@@ -22,7 +22,7 @@ Answered as soon as the daemon has bound its socket, before the speech model loa
 ```
 
 ```json
-{"ok": true, "pid": 4242, "version": "0.1.0"}
+{"ok": true, "pid": 4242, "version": "0.1.1"}
 ```
 
 ### `event`
@@ -77,7 +77,7 @@ What the daemon is doing, for `cc-notify-tts status`.
 {
   "ok": true,
   "pid": 4242,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "started_at": 1763452700.0,
   "last_event_at": 1763452800.2,
   "idle_timeout_seconds": 7200.0,

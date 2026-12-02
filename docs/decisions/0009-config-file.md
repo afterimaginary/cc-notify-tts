@@ -1,5 +1,5 @@
 ---
-description: One TOML file, read again on every event with no cache (it takes about 0.09 ms), where a bad key falls back to its own default and a file that can't be parsed falls back to all defaults; "away" defaults to 20 s without input or 10 s with the session's app out of front.
+description: One TOML file, read again on every event (it takes about 0.09 ms; since v0.1.1 the daemon parses it only when the file has changed), where a bad key falls back to its own default and a file that can't be parsed falls back to all defaults; "away" defaults to 20 s without input or 10 s with the session's app out of front.
 status: accepted
 ---
 
@@ -44,3 +44,7 @@ Of the import, about 12 ms is the standard library modules it uses (`logging`, `
 - An edit takes effect on the next event, including a broken one: a syntax error silently returns everything to its default until it's fixed, and `doctor` and the log say why.
 - Importing the config module costs about 20 ms in a fresh process, mostly the standard library. That doesn't matter to the long-lived daemon. A hook shim that read the config itself would pay it on every hook, so the shim leaves the config to the daemon unless a hook needs a setting.
 - With the default thresholds, a user watching a turn in front of them who makes no input for 20 s hears it. Being in front never silences anything by itself (ADR-0006), so that's intended, and `always` or `never` per event covers anyone who wants otherwise.
+
+## Update, v0.1.1
+
+The daemon also asks for its config about once a second while idle, to check its idle timeout, so it now keeps the parsed file and parses it again only when its modification time, size or inode changes. An edit still applies to the next event.
