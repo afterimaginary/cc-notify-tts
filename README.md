@@ -40,7 +40,7 @@ By default each one is spoken only when you're away: no keyboard or mouse input 
 - **Speed:** under 1 s from the end of a turn to the first sound (p95), and under 60 ms of hook work per Claude Code event (p95) once the background process is running.
 - **Method:** every number links to a decision record with its method and raw results; 834 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
 - **Not yet checked:** a few acceptance checks need a person and are still open: a fresh-account install, hearing a turn by ear, silence while typing, Ollama stopped, the desktop app, and Terminal and iTerm2 detection ([#89](https://github.com/afterimaginary/cc-notify-tts/issues/89), [#90](https://github.com/afterimaginary/cc-notify-tts/issues/90), [#91](https://github.com/afterimaginary/cc-notify-tts/issues/91)).
-- **How it was built:** by agents from a written brief, under review gates, with the plan and anything hard to undo approved by hand. [Details](#how-this-was-built).
+- **How it was built:** by agents from a written brief, each change reviewed by a separate agent and tested before it merged, with the plan and anything hard to undo approved by hand. [Details](#how-this-was-built).
 
 ## Install
 
@@ -194,12 +194,12 @@ Hooks are async, so Claude Code doesn't wait for any of them. The one over its t
 
 ## How this was built
 
-cc-notify-tts was built from a written [brief](docs/process/brief.md) by a fleet of Claude Code agents run with [Orchestral](https://github.com/afterimaginary/orchestral), under review gates. The brief settled what it does and the design before any code was written, and I approved Orchestral's plan and anything hard to undo.
+cc-notify-tts was built from a written [brief](docs/process/brief.md) by a fleet of Claude Code agents run with [Orchestral](https://github.com/afterimaginary/orchestral), with each change reviewed by a separate agent and tested before it merged. The brief settled what it does and the design before any code was written, and I approved Orchestral's plan and anything hard to undo.
 
 - **What I did:** wrote and approved the brief and the design decisions, read the plan, the review agents' findings and the decision records, and read the risky code myself.
 - **What the agents did:** wrote most of the code, the tests and the eval. Each issue went to its own Claude Code worker, up to three at once; a reviewer agent that hadn't written the PR checked it against its issue, and Orchestral merged it once `verify` passed. The first milestone proved the risky parts (hook events, the on-demand daemon, Kokoro and Ollama speed, presence) before any product code, and each result is a [decision record](docs/decisions/).
 
-The recorded scale, from GitHub and the git history:
+The recorded scale, from GitHub. Figures for v0.1.0 count up to when its release was published at 19:47 UTC; the tag was later moved to the launch commit.
 
 | | |
 | --- | --- |
@@ -207,7 +207,7 @@ The recorded scale, from GitHub and the git history:
 | Pull requests | 28 merged by v0.1.0's release; 41 by the end of that day |
 | Issues before the release | 24 planned from the brief; 14 more filed during the run, 6 of them labelled bugs |
 | Tokens to v0.1.0 | About 15 M, Orchestral's estimate |
-| After the release | v0.1.1 fixed three defects in the daemon ([CHANGELOG](CHANGELOG.md)); two template-wording bugs are open ([#82](https://github.com/afterimaginary/cc-notify-tts/issues/82), [#86](https://github.com/afterimaginary/cc-notify-tts/issues/86)), and so are the checks that need a person (#89 to #91) |
+| After the release | v0.1.1 fixed three defects in the daemon ([CHANGELOG](CHANGELOG.md)); two wording bugs are open ([#82](https://github.com/afterimaginary/cc-notify-tts/issues/82), [#86](https://github.com/afterimaginary/cc-notify-tts/issues/86)), and so are the checks that need a person (#89 to #91) |
 
 ## Roadmap
 
