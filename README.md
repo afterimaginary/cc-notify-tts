@@ -4,7 +4,7 @@ When Claude Code finishes a task or needs your answer, cc-notify-tts says so out
 
 ![A simulated Claude Code session finishes a turn with a long reply while you're away, and cc-notify-tts speaks a one-sentence summary of it](docs/demo.gif)
 
-The session on screen is simulated; the plugin, wording model and voice behind it are real. `make demo` rebuilds this and the full video with sound, which also shows a permission request and a turn that stays silent while you're typing ([demo/README.md](demo/README.md)). The full video is attached to the [v0.1.0 release](https://github.com/afterimaginary/cc-notify-tts/releases/tag/v0.1.0).
+The session on screen is simulated; the plugin, wording model and voice behind it are real. `make demo` rebuilds this and the full video with sound, which also shows a permission request and a turn that stays silent while you're typing ([demo/README.md](demo/README.md)). The full video, with the voice, is attached to the [v0.1.0 release](https://github.com/afterimaginary/cc-notify-tts/releases/download/v0.1.0/cc-notify-tts-demo.mp4).
 
 ## Try it
 
@@ -39,6 +39,8 @@ By default each one is spoken only when you're away: no keyboard or mouse input 
 - **Wording:** the default local model, `granite4:micro`, passes 47 of 60 hand-written cases; in 58 of 60 nothing wrong is spoken, because a rejected answer falls back to the built-in wording.
 - **Speed:** under 1 s from the end of a turn to the first sound (p95), and under 60 ms of hook work per Claude Code event (p95) once the background process is running.
 - **Method:** every number links to a decision record with its method and raw results; 834 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
+- **Not yet checked:** a few acceptance checks need a person and are still open: a fresh-account install, hearing a turn by ear, silence while typing, Ollama stopped, the desktop app, and Terminal and iTerm2 detection ([#89](https://github.com/afterimaginary/cc-notify-tts/issues/89), [#90](https://github.com/afterimaginary/cc-notify-tts/issues/90), [#91](https://github.com/afterimaginary/cc-notify-tts/issues/91)).
+- **How it was built:** by agents from a written brief, each change reviewed by a separate agent and tested before it merged, with the plan and anything hard to undo approved by hand. [Details](#how-this-was-built).
 
 ## Install
 
@@ -189,6 +191,23 @@ Hooks are async, so Claude Code doesn't wait for any of them. The one over its t
 - **Some sessions can't be tied to an app**, such as sessions over SSH and detached tmux sessions, and iTerm2 is untested. Those always count as away, so they're spoken even while you're typing ([ADR-0006](docs/decisions/0006-presence-from-a-hook.md)).
 - **A background command that runs all session holds up "background done".** A dev server is said to be still running once, but "Background work's all done" waits until it stops too, since it can't be told apart from a slow test run ([ADR-0023](docs/decisions/0023-long-running-background-work.md)).
 - **English only.** The templates and the wording prompt are English.
+
+## How this was built
+
+cc-notify-tts was built from a written [brief](docs/process/brief.md) by a fleet of Claude Code agents run with [Orchestral](https://github.com/afterimaginary/orchestral), with each change reviewed by a separate agent and tested before it merged. The brief settled what it does and the design before any code was written, and I approved Orchestral's plan and anything hard to undo.
+
+- **What I did:** wrote and approved the brief and the design decisions, read the plan, the review agents' findings and the decision records, and read the risky code myself.
+- **What the agents did:** wrote most of the code, the tests and the eval. Each issue went to its own Claude Code worker, up to three at once; a reviewer agent that hadn't written the PR checked it against its issue, and Orchestral merged it once `verify` passed. The first milestone proved the risky parts (hook events, the on-demand daemon, Kokoro and Ollama speed, presence) before any product code, and each result is a [decision record](docs/decisions/).
+
+The recorded scale, from GitHub. Figures for v0.1.0 count up to when its release was published at 19:47 UTC; the tag was later moved to the launch commit.
+
+| | |
+| --- | --- |
+| Repository created to v0.1.0 published | 2026-11-18, 13:51 to 19:47 UTC (5 h 56 min) |
+| Pull requests | 28 merged by v0.1.0's release; 41 by the end of that day |
+| Issues before the release | 24 planned from the brief; 14 more filed during the run, 6 of them labelled bugs |
+| Tokens to v0.1.0 | About 15 M, Orchestral's estimate |
+| After the release | v0.1.1 fixed three defects in the daemon ([CHANGELOG](CHANGELOG.md)); two wording bugs are open ([#82](https://github.com/afterimaginary/cc-notify-tts/issues/82), [#86](https://github.com/afterimaginary/cc-notify-tts/issues/86)), and so are the checks that need a person (#89 to #91) |
 
 ## Roadmap
 

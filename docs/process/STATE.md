@@ -24,6 +24,7 @@ How each part works is in [docs/ARCHITECTURE.md](../ARCHITECTURE.md); decisions 
 
 ## Recently Done
 
+- README says how the project was built, links the demo video with sound, and lists the manual checks still open (#89, #90, #91)
 - README reordered for a quick read, with an evidence summary; eval reports count Safe and Template outcomes; small daemon and shim fixes; `STATE.md` and the brief moved to `docs/process/` (#99)
 - The public docs agree with each other, and the manual checks are tracked as issues (#85)
 - A choice is kept through a sub-label under an option (#84)
@@ -35,6 +36,7 @@ How each part works is in [docs/ARCHITECTURE.md](../ARCHITECTURE.md); decisions 
 
 1. Run the acceptance checks that need a person (#91)
 2. Check the hooks and daemon in the Claude desktop app (#89)
+3. Check host-app detection in Terminal and iTerm2 (#90)
 
 ## Needs Your Decision
 
