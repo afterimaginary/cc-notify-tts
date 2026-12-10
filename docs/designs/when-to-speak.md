@@ -7,7 +7,7 @@ Code: `src/cc_notify_tts/gate.py` (the decision) and `src/cc_notify_tts/presence
 ## Interface
 
 - `decide(kind, config, mute, local_time, presence) -> Decision` is pure: everything it reads is passed in, so `cc-notify-tts status` explains a decision the same way the daemon makes it. `Decision` has `speak` and a one-line `reason` starting `speaking:` or `silent:`.
-- `mute` is anything with `is_muted() -> bool`. The daemon passes `MuteFile` (`mute.py`), which reads the mute file that `cc-notify-tts mute` writes in the state folder, on every call ([CLI](../specs/cli.md#mute-and-unmute)).
+- `mute` is anything with `muted_until() -> str | None`: when the mute in force ends, for people, or `None` when not muted. The daemon passes `MuteFile` (`mute.py`), which reads the mute file that `cc-notify-tts mute` writes in the state folder, on every call ([CLI](../specs/cli.md#mute-and-unmute)).
 - `read_presence(host_app, idle_seconds, tracker, now) -> Readings` combines an idle reading with the frontmost tracker's state for one session's host app. `now` is `time.monotonic()`.
 - `read_idle_seconds()` returns seconds since the last keyboard or mouse input, or `None`.
 - `FrontTracker` holds which app is in front and when each app last lost front. `FrontmostWatcher(tracker).start()` keeps it current from a background thread for as long as the daemon runs, and `stop()` ends the listener.
@@ -20,8 +20,8 @@ The first rule that applies decides.
 
 | Rule | Decision | Example reason |
 | - | - | - |
-| Muted | silent | `silent: muted` |
-| Inside quiet hours (`start` inclusive, `end` exclusive, crossing midnight when `end` is earlier) | silent | `silent: quiet hours, 22:00 to 08:00` |
+| Muted | silent | `silent: muted until 14:30`, or ``silent: muted until `cc-notify-tts unmute` `` |
+| Inside quiet hours (`start` inclusive, `end` exclusive, crossing midnight when `end` is earlier) | silent | `silent: quiet hours until 08:00` |
 | The event is set to `never` | silent | `silent: finished is set to never` |
 | The event is set to `always` | speak | `speaking: finished is set to always` |
 | `away`: idle time can't be read | speak | `speaking: can't read keyboard and mouse idle time` |

@@ -12,6 +12,7 @@ All four milestones are built; v0.1.1 is released. The plugin's hooks reach a lo
 - [x] Per-event "when to speak" setting (`away`, `always`, `never`), mute and quiet hours
 - [x] Local wording with guards, falling back to templates
 - [x] `cc-notify-tts status`, `fire`, `mute`, `doctor`, `setup`
+- [x] `cc-notify-tts say`: the agent speaks a message of its own, gated like any event, with an example skill (ADR-0038)
 - [x] `make eval`: reproducible eval of local wording models
 - [x] Shipped default wording model, chosen by the eval
 - [x] Measured end-to-end latency, stage by stage

@@ -20,14 +20,16 @@ from cc_notify_tts.presence import FrontTracker, app_name
 class MuteState(Protocol):
     """Whether the user has muted notifications. `mute.MuteFile` is the real one."""
 
-    def is_muted(self) -> bool: ...
+    def muted_until(self) -> str | None:
+        """When the mute in force ends, for people ("14:30"), or None when not muted."""
+        ...
 
 
 class NeverMuted:
     """For callers that don't track mute, such as tests."""
 
-    def is_muted(self) -> bool:
-        return False
+    def muted_until(self) -> str | None:
+        return None
 
 
 @dataclass(frozen=True)
@@ -65,11 +67,14 @@ def decide(
     local_time: time,
     presence: Readings,
 ) -> Decision:
-    if mute.is_muted():
-        return _silent("muted")
+    # Mute and quiet hours say when they end, so whoever reads the reason (the
+    # agent that ran `say`, say) knows how long the silence lasts.
+    until = mute.muted_until()
+    if until is not None:
+        return _silent(f"muted until {until}")
     quiet = config.quiet_hours
     if quiet is not None and _in_quiet_hours(quiet, local_time):
-        return _silent(f"quiet hours, {_clock(quiet.start)} to {_clock(quiet.end)}")
+        return _silent(f"quiet hours until {_clock(quiet.end)}")
     speak = config.events[kind]
     if speak is Speak.NEVER:
         return _silent(f"{kind} is set to never")

@@ -43,7 +43,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any, Protocol
 
-from cc_notify_tts import __version__, config, fire
+from cc_notify_tts import __version__, config, fire, say
 from cc_notify_tts.client import MAX_MESSAGE_BYTES, is_answering, log_dir, socket_path
 from cc_notify_tts.events import EventKind, Notification, announcement_ended, classify
 from cc_notify_tts.gate import Decision, MuteState, decide, read_presence
@@ -245,6 +245,8 @@ class Daemon:
             return self._accept_event(fields)
         if kind == "fire":
             return self._fire(fields)
+        if kind == "say":
+            return self._say_request(fields)
         return _error(f"unknown type: {kind!r}")
 
     def _accept_event(self, message: dict[str, Any]) -> dict[str, Any]:
@@ -282,9 +284,8 @@ class Daemon:
         doesn't wait behind held events. The reply comes once it's queued (or
         silenced), not once it's spoken.
         """
-        try:
-            kind = EventKind(message.get("event"))
-        except ValueError:
+        kind = next((k for k in fire.EVENTS if k == message.get("event")), None)
+        if kind is None:
             return _error(f"unknown event: {message.get('event')!r}")
         cwd = message.get("cwd")
         host_app = message.get("host_app")
@@ -306,6 +307,45 @@ class Daemon:
             "speak": decision.speak,
             "reason": decision.reason,
             "text": text,
+            "speech": self._speech,
+        }
+
+    def _say_request(self, message: dict[str, Any]) -> dict[str, Any]:
+        """A message the agent chose to speak (`cc-notify-tts say`), gated and queued.
+
+        Handled like `fire`: on the socket thread, reading session state but
+        never changing it, replying once it's queued (or silenced).
+        """
+        text = message.get("text")
+        if not isinstance(text, str):
+            return _error("say needs a text string")
+        why = say.refusal(text)
+        if why is not None:
+            return _error(why)
+        # The session's own record names its folder and host app, as for its
+        # hooks; without one, the folder and app the command runs in stand in.
+        session_id = message.get("session_id")
+        state = self._store.load(session_id) if isinstance(session_id, str) and session_id else None
+        if state is not None:
+            note = say.notification(text, state.session_id, state.cwd, state.host_app)
+        else:
+            cwd, host_app = message.get("cwd"), message.get("host_app")
+            note = say.notification(
+                text,
+                say.SESSION_ID,
+                cwd if isinstance(cwd, str) else "",
+                host_app if isinstance(host_app, str) else "",
+            )
+        timeline = Timeline("say", note.session_id)
+        timeline.mark("received")
+        cfg = self._config.load()
+        decision = self._decide(note, cfg)
+        spoken = self._speak_if_allowed(note, cfg, decision, self._clock(), timeline)
+        return {
+            "ok": True,
+            "speak": decision.speak,
+            "reason": decision.reason,
+            "text": spoken,
             "speech": self._speech,
         }
 

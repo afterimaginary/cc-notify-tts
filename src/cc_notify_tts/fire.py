@@ -42,6 +42,9 @@ _PAYLOADS: dict[EventKind, dict[str, Any]] = {
     EventKind.FAILED: {"hook_event_name": "StopFailure", "error": "rate_limit"},
 }
 
+# The events `fire` can sample: every one a hook can announce.
+EVENTS = tuple(_PAYLOADS)
+
 _BACKGROUND = (BackgroundItem("fire-1", "subagent", "Run the full test suite"),)
 
 

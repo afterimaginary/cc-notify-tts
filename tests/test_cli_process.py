@@ -71,7 +71,12 @@ def test_mute_fire_and_status_against_a_real_daemon(home: Path) -> None:
     silent = cli(home, "fire", "finished")
     assert silent.returncode == 0, silent.stderr
     assert "Started the daemon." in silent.stdout
-    assert "Not spoken. Muted." in silent.stdout
+    assert "Not spoken. Muted until " in silent.stdout
+
+    # `say` obeys mute and says how long the silence lasts.
+    quiet = cli(home, "say", "The migration finished.")
+    assert quiet.returncode == 0, quiet.stderr
+    assert quiet.stdout.startswith("Silent: muted until ")
 
     # --always skips the gate. There's no speech model here, so speech is
     # either still loading (0) or already unavailable (1).

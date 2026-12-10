@@ -276,7 +276,7 @@ def test_fire_is_silent_while_the_mute_file_says_so(tmp_path: Path) -> None:
     MuteFile(paths.state / "mute").mute(None)
     daemon = Daemon(paths, NoSpeaker, follow_front=False, clock=lambda: NOW)
     reply = send(daemon, {"type": "fire", "event": "failed"})
-    assert reply["reason"] == "silent: muted"
+    assert reply["reason"] == "silent: muted until `cc-notify-tts unmute`"
     # --always skips the whole gate, mute included.
     assert send(daemon, {"type": "fire", "event": "failed", "always": True})["speak"] is True
 
@@ -312,3 +312,92 @@ def test_fire_with_no_session_open_never_loads_the_model(tmp_path: Path) -> None
 
 def test_fire_with_a_session_open_loads_a_cold_model_for_next_time(tmp_path: Path) -> None:
     assert ("load", Wording().model) in cold_fire(tmp_path, session_open=True)
+
+
+# --- say --------------------------------------------------------------------------
+
+
+def away_daemon(tmp_path: Path, config: str = "") -> Daemon:
+    """A daemon whose gate sees no input for 100 s, so `away` speaks."""
+    paths = Paths(tmp_path / "d.sock", tmp_path / "state", tmp_path / "config.toml")
+    paths.config.write_text(config)
+    return Daemon(paths, NoSpeaker, read_idle=lambda: 100.0, follow_front=False, clock=lambda: NOW)
+
+
+def test_say_queues_the_message_as_written(tmp_path: Path) -> None:
+    daemon = away_daemon(tmp_path)
+    text = "Weather app: the migration finished, two tests still fail."
+    reply = send(daemon, {"type": "say", "text": text, "cwd": "/src/weather-app"})
+    assert reply == {
+        "ok": True,
+        "speak": True,
+        "reason": "speaking: no keyboard or mouse input for 100 s",
+        "text": text,
+        "speech": "loading",
+    }
+    utterance = pending(daemon)
+    assert utterance is not None
+    assert (utterance.text, utterance.session_id, utterance.fired_at) == (text, "say", NOW)
+
+
+def test_say_makes_the_message_speakable(tmp_path: Path) -> None:
+    daemon = away_daemon(tmp_path)
+    text = "Fixed **the parser** in `/src/app/parse.py`, see https://example.com/issues/4."
+    reply = send(daemon, {"type": "say", "text": text})
+    assert reply["text"] == "Fixed the parser in parse.py, see example.com."
+
+
+def test_say_uses_the_sessions_own_record(tmp_path: Path) -> None:
+    daemon = away_daemon(tmp_path)
+    store = SessionStore(daemon.paths.state)
+    store.save(SessionState("s1", cwd="/src/weather-app", host_app="com.apple.Terminal"))
+    before = daemon.paths.state.joinpath("s1.json").read_text()
+    send(daemon, {"type": "say", "text": "Done.", "session_id": "s1", "cwd": "/elsewhere"})
+    send(daemon, {"type": "say", "text": "Done.", "session_id": "gone", "cwd": "/src/other-app"})
+    recent = daemon.status()["recent"]
+    assert [(r["session_id"], r["project"], r["event"]) for r in recent] == [
+        ("s1", "weather app", "say"),
+        ("say", "other app", "say"),
+    ]
+    # Read, never changed.
+    assert daemon.paths.state.joinpath("s1.json").read_text() == before
+
+
+def test_say_obeys_its_own_setting(tmp_path: Path) -> None:
+    daemon = away_daemon(tmp_path, '[events.say]\nspeak = "never"\n')
+    reply = send(daemon, {"type": "say", "text": "Done."})
+    assert (reply["speak"], reply["reason"], reply["text"]) == (
+        False,
+        "silent: say is set to never",
+        None,
+    )
+    assert pending(daemon) is None
+
+
+def test_say_does_not_count_as_an_event_for_the_idle_timeout(tmp_path: Path) -> None:
+    daemon = away_daemon(tmp_path)
+    before = daemon.status()["last_event_at"]
+    send(daemon, {"type": "say", "text": "Done."})
+    assert daemon.status()["last_event_at"] == before
+
+
+@pytest.mark.parametrize(
+    ("text", "error"),
+    [
+        (None, "say needs a text string"),
+        (3, "say needs a text string"),
+        ("", "the message has nothing to say aloud"),
+        ("```\nls\n```", "the message has nothing to say aloud"),
+        ("a" * 151, "the message is 151 characters and the limit is 150; say it in fewer words"),
+    ],
+)
+def test_say_refuses_what_it_cant_speak(daemon: Daemon, text: Any, error: str) -> None:
+    assert send(daemon, {"type": "say", "text": text}) == {"ok": False, "error": error}
+    assert pending(daemon) is None
+
+
+def test_fire_cant_sample_say(daemon: Daemon) -> None:
+    assert send(daemon, {"type": "fire", "event": "say"}) == {
+        "ok": False,
+        "error": "unknown event: 'say'",
+    }

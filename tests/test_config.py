@@ -60,6 +60,9 @@ def test_every_key_is_read(tmp_path: Path) -> None:
         [events.failed]
         speak = "never"
 
+        [events.say]
+        speak = "always"
+
         [quiet_hours]
         start = "22:30"
         end = "07:00"
@@ -91,6 +94,7 @@ def test_every_key_is_read(tmp_path: Path) -> None:
         EventKind.QUESTION: Speak.ALWAYS,
         EventKind.DENIED: Speak.AWAY,
         EventKind.FAILED: Speak.NEVER,
+        EventKind.SAY: Speak.ALWAYS,
     }
     assert c.quiet_hours == QuietHours(time(22, 30), time(7, 0))
     assert (c.presence.idle_seconds, c.presence.away_seconds) == (45.0, 0.0)

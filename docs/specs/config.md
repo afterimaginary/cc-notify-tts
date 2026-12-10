@@ -34,7 +34,7 @@ Each problem is a one-line message naming the key, for example `presence.idle_se
 | `wording.timeout_seconds` | number of seconds, above 0 | `1` | How long to wait for the model before using the template. |
 | `speech.voice` | Kokoro voice name | `"af_heart"` | The voice that speaks every notification. |
 
-`<event>` is one of the seven events:
+`<event>` is one of the eight events:
 
 | Event | Spoken when |
 | - | - |
@@ -45,6 +45,7 @@ Each problem is a one-line message naming the key, for example `presence.idle_se
 | `question` | Claude asks you a question or presents a plan. |
 | `denied` | An action was denied. |
 | `failed` | A turn failed, such as on an API error. |
+| `say` | The agent ran `cc-notify-tts say` to tell you something ([CLI](cli.md#say-message)). |
 
 Quiet hours are off unless both `start` and `end` are set. Setting only one, or the same time for both, is reported as a problem and leaves quiet hours off. Either form of time works: a string such as `"22:00"` or a TOML local time such as `22:00:00`.
 
@@ -83,6 +84,9 @@ speak = "away"
 [events.failed]
 speak = "away"
 
+[events.say]
+speak = "away"
+
 # A daily window with no speech, in local 24-hour time. Off unless both are set.
 # An end earlier than the start crosses midnight.
 [quiet_hours]
@@ -111,3 +115,26 @@ timeout_seconds = 1
 [speech]
 voice = "af_heart"
 ```
+
+## Letting the agent decide when to speak
+
+The agent can speak for itself with `cc-notify-tts say` ([CLI](cli.md#say-message)), which has its own setting. To hear only what the agent chooses to tell you, turn off the events it can announce itself and let `say` through:
+
+```toml
+[events.finished]
+speak = "never"
+
+[events.still_running]
+speak = "never"
+
+[events.background_done]
+speak = "never"
+
+[events.question]
+speak = "never"
+
+[events.say]
+speak = "always"
+```
+
+Keep `permission`, `denied` and `failed` on. The agent can't announce them itself: a permission request comes from the tool call it's waiting on, a denial from one it was refused, and a failed turn means it never got to speak. Turned off, those moments are silent. Mute and quiet hours still apply to `say`; with `"away"` in place of `"always"`, it's spoken only while you're away, like the rest.

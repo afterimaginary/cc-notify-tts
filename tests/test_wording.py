@@ -107,7 +107,8 @@ def test_every_event_kind_has_a_spoken_fixture(tmp_path: Path) -> None:
         for name in SPOKEN
         if (result := classified(SessionStore(tmp_path / name), name)) is not None
     }
-    assert kinds == set(EventKind)
+    # `say` comes from the CLI, never from a hook.
+    assert kinds == set(EventKind) - {EventKind.SAY}
 
 
 @pytest.mark.parametrize(

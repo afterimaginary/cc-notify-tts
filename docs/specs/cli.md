@@ -1,10 +1,11 @@
 # Command line
 
-`cc-notify-tts` explains and controls the notifier. Code: `src/cc_notify_tts/cli.py`, with `status.py`, `doctor.py`, `mute.py` and `setup.py` behind it. The decisions behind it are in ADR-0017.
+`cc-notify-tts` explains and controls the notifier, and lets the agent speak for itself. Code: `src/cc_notify_tts/cli.py`, with `status.py`, `say.py`, `doctor.py`, `mute.py` and `setup.py` behind it. The decisions behind it are in ADR-0017 and ADR-0038.
 
 ```
 cc-notify-tts status
 cc-notify-tts fire <event> [--always]
+cc-notify-tts say '<message>'
 cc-notify-tts mute [--for DURATION]
 cc-notify-tts unmute
 cc-notify-tts doctor
@@ -12,15 +13,15 @@ cc-notify-tts setup
 cc-notify-tts --version
 ```
 
-`<event>` is one of `finished`, `still_running`, `background_done`, `permission`, `question`, `denied` and `failed` ([config](config.md#keys) says when each is spoken).
+For `fire`, `<event>` is one of `finished`, `still_running`, `background_done`, `permission`, `question`, `denied` and `failed` ([config](config.md#keys) says when each is spoken). `say` has its own setting, `events.say.speak`, and no sample.
 
 ## Exit codes
 
 | Code | Meaning |
 | - | - |
-| 0 | It did what was asked. For `fire`, that includes a notification the when-to-speak settings kept silent; for `doctor`, warnings. |
-| 1 | It failed: `fire` couldn't reach or start the daemon, the daemon refused it, or speech is unavailable; `doctor` found a problem; `setup` had a step fail. |
-| 2 | Usage error: an unknown command or event, a missing argument, or a duration that can't be read. |
+| 0 | It did what was asked. For `fire` and `say`, that includes a notification the when-to-speak settings kept silent; for `doctor`, warnings. |
+| 1 | It failed: `fire` or `say` couldn't reach or start the daemon, the daemon refused it, or speech is unavailable; `doctor` found a problem; `setup` had a step fail. |
+| 2 | Usage error: an unknown command or event, a missing argument, a duration that can't be read, or a `say` message that's too long or has nothing to say aloud. |
 
 ## `status`
 
@@ -69,6 +70,25 @@ Speaking: "Weather app needs your okay to run npm test."
 ```
 
 `fire` returns once the sentence is queued, not once it's spoken. When the speech model is still loading, it says the sentence plays in a few seconds. Exit code 1 when the daemon can't be reached or started, refuses the request, or reports speech as unavailable.
+
+## `say '<message>'`
+
+Speaks a message of your own, or the agent's, through the daemon (ADR-0038). It's how the agent tells you something when it decides you need to hear it, rather than only when a hook fires. The plugin's `cc-notify-tts:say` skill is an example of an agent using it.
+
+```
+$ cc-notify-tts say 'Weather app: the migration finished, two tests still fail.'
+Speaking: "Weather app: the migration finished, two tests still fail."
+```
+
+- **Spoken as written.** Nothing is added (no project name) and nothing is reworded. Only what speech can't carry is reduced, as for the last-message detail ([spoken messages](spoken-messages.md#details-from-text)): code blocks are removed, links and emphasis become their text, URLs their host and paths their file name. The message is spoken on one line.
+- **At most 150 characters,** counted on the message as written, without leading and trailing space. A longer one is refused, never cut: `cc-notify-tts say: The message is 163 characters and the limit is 150; say it in fewer words.` A message with nothing to say aloud (empty, or only code) is refused too. Both exit with code 2 before the daemon is reached.
+- **It goes through the when-to-speak gate** as the `say` event, default `away`, with mute and quiet hours on top. There's no `--always`. When it's silent, it prints `Silent: ` and the gate's reason, which for mute and quiet hours says when the silence ends: `Silent: quiet hours until 08:00`, `Silent: muted until 14:30`.
+- **The session** is read from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in its Bash tool's shell. When the daemon has that session on record, the gate treats it like the session's own events: its folder and host app. Otherwise the folder and app `say` runs in stand in, as for `fire`.
+- It starts the daemon if nothing answers, as `fire` does, and prints nothing more about it: the output is one line.
+- It never touches session state, and it doesn't count as an event for the daemon's idle timeout.
+- It returns once the message is queued, not once it's spoken. A newer message, from `say` or a hook, replaces one still waiting to play.
+
+Exit code 1 when the daemon can't be reached or started, refuses the request, or reports speech as unavailable.
 
 ## `mute` and `unmute`
 
