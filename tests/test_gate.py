@@ -23,8 +23,8 @@ NOON = time(12, 0)
 
 
 class Muted:
-    def is_muted(self) -> bool:
-        return True
+    def muted_until(self) -> str | None:
+        return "14:30"
 
 
 class CountingMute:
@@ -33,9 +33,9 @@ class CountingMute:
     def __init__(self) -> None:
         self.reads = 0
 
-    def is_muted(self) -> bool:
+    def muted_until(self) -> str | None:
         self.reads += 1
-        return False
+        return None
 
 
 def with_speak(speak: Speak, config: Config | None = None) -> Config:
@@ -71,13 +71,13 @@ def check(
 
 def test_mute_wins_over_everything() -> None:
     d = check(present(idle=None, host=None, out=None), with_speak(Speak.ALWAYS), mute=Muted())
-    assert d == Decision(False, "silent: muted")
+    assert d == Decision(False, "silent: muted until 14:30")
 
 
 def test_quiet_hours_win_over_always() -> None:
     config = with_speak(Speak.ALWAYS, Config(quiet_hours=QuietHours(time(22), time(8))))
     d = check(present(idle=None), config, at=time(23, 30))
-    assert d == Decision(False, "silent: quiet hours, 22:00 to 08:00")
+    assert d == Decision(False, "silent: quiet hours until 08:00")
 
 
 def test_never_wins_over_away() -> None:

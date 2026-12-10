@@ -54,7 +54,7 @@ A sample notification for `cc-notify-tts fire` ([CLI](cli.md#fire-event)). It sk
 
 | Field | Required | Meaning |
 | - | - | - |
-| `event` | yes | One of the seven events. Anything else is refused: `unknown event: …`. |
+| `event` | yes | One of the seven hook events (not `say`). Anything else is refused: `unknown event: …`. |
 | `always` | no | `true` skips the gate (mute and quiet hours included). |
 | `cwd` | no | The folder that names the project in the sentence. |
 | `host_app` | no | Bundle id of the app the CLI runs in, which the gate treats as the session's host. |
@@ -64,6 +64,27 @@ A sample notification for `cc-notify-tts fire` ([CLI](cli.md#fire-event)). It sk
 ```
 
 `text` is `null` when `speak` is `false`. `speech` is as in `status`.
+
+### `say`
+
+A message the agent chose to speak, for `cc-notify-tts say` ([CLI](cli.md#say-message), ADR-0038). It goes through the gate as the `say` event and is queued as written, with markdown, code, paths and URLs reduced. Like `fire`, it's handled on the socket thread, reads the session's state but never changes it, replies once the message is queued, and doesn't count as an event for the idle timeout.
+
+```json
+{"type": "say", "text": "Weather app: the migration finished.", "session_id": "…", "cwd": "/src/weather-app", "host_app": "com.apple.Terminal"}
+```
+
+| Field | Required | Meaning |
+| - | - | - |
+| `text` | yes | The message, at most 150 characters after trimming. Not a string: `say needs a text string`. Too long, or nothing to say aloud: refused with a sentence that says so. |
+| `session_id` | no | The Claude Code session that's speaking. When it's on record, its folder and host app are used and the decision carries its id. |
+| `cwd` | no | The folder that stands in when the session isn't on record (or no id is sent). |
+| `host_app` | no | Bundle id of the app the CLI runs in, which stands in for the host when the session isn't on record. |
+
+```json
+{"ok": true, "speak": true, "reason": "speaking: no keyboard or mouse input for 45 s", "text": "Weather app: the migration finished.", "speech": "ready"}
+```
+
+`text` is the message as it will be spoken, or `null` when `speak` is `false`. Decisions for a session not on record have the session id `say`.
 
 ### `status`
 
@@ -115,7 +136,7 @@ What the daemon is doing, for `cc-notify-tts status`.
 
 - **Start:** `<data>/venv/bin/python -I -m cc_notify_tts.daemon`, detached (ADR-0002, ADR-0011). The shim sends its event straight away, without a `ping` first. When nothing answers within 200 ms, it starts the daemon and retries the event every 25 ms for up to 5 s (ADR-0014). Retrying at least every 50 ms keeps events from several hooks within the 100 ms ordering window. A reply with `ok: false` isn't retried.
 - **Single instance:** the daemon holds an exclusive `flock` on `daemon.sock.lock` for its whole life. A daemon that can't take it exits with status 0: at once if the socket answers a `ping`, otherwise after waiting up to 3 s for the lock, in case the holder is exiting. The holder removes any socket file before binding, since it can only be a dead daemon's.
-- **Idle exit:** once no event has arrived for `daemon.idle_timeout_minutes` (config, default 120) and nothing is waiting or playing, the daemon removes its socket and exits with status 0. A session ends with an event, and a session without `SessionEnd` counts as closed once the timeout has passed since its last event, so this is also "no session open for the timeout". `ping`, `status` and `fire` don't count as events.
+- **Idle exit:** once no event has arrived for `daemon.idle_timeout_minutes` (config, default 120) and nothing is waiting or playing, the daemon removes its socket and exits with status 0. A session ends with an event, and a session without `SessionEnd` counts as closed once the timeout has passed since its last event, so this is also "no session open for the timeout". `ping`, `status`, `fire` and `say` don't count as events.
 - **Signals:** `SIGTERM` and `SIGINT` stop it the same way.
 - **Log:** `~/Library/Logs/cc-notify-tts/daemon.log`, rotated at 1 MB with two old files kept. Each gate decision is logged with its reason, and each sentence queued to speak with its text.
-- **Latency log:** every event, and every `fire`, ends with one `timing` line in the same log: a JSON object with an `event` number, the `hook`, `session`, notification `kind`, how it ended (`outcome`: `no notification`, `silenced`, `replaced`, `dropped as stale`, `speech unavailable`, `speech failed`, `playback failed` or `played`), the synthesized `audio_seconds`, and `marks`, the wall-clock time of each stage it reached: `hook`, `sent`, `received`, `dequeued`, `gated`, `worded`, `synthesizing`, `synthesized`, `playing` and `ended`. `python -m bench.latency summarize` reads them back (ADR-0019).
+- **Latency log:** every event, and every `fire` and `say`, ends with one `timing` line in the same log: a JSON object with an `event` number, the `hook`, `session`, notification `kind`, how it ended (`outcome`: `no notification`, `silenced`, `replaced`, `dropped as stale`, `speech unavailable`, `speech failed`, `playback failed` or `played`), the synthesized `audio_seconds`, and `marks`, the wall-clock time of each stage it reached: `hook`, `sent`, `received`, `dequeued`, `gated`, `worded`, `synthesizing`, `synthesized`, `playing` and `ended`. `python -m bench.latency summarize` reads them back (ADR-0019).

@@ -38,7 +38,7 @@ By default each one is spoken only when you're away: no keyboard or mouse input 
 
 - **Wording:** the default local model, `granite4:micro`, passes 47 of 60 hand-written cases; in 58 of 60 nothing wrong is spoken, because a rejected answer falls back to the built-in wording.
 - **Speed:** under 1 s from the end of a turn to the first sound (p95), and under 60 ms of hook work per Claude Code event (p95) once the background process is running.
-- **Method:** every number links to a decision record with its method and raw results; 834 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
+- **Method:** every number links to a decision record with its method and raw results; 861 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
 
 ## Install
 
@@ -96,6 +96,15 @@ Speaking: "Weather app needs your okay to run npm test."
 ```
 
 The events are `finished`, `still_running`, `background_done`, `permission`, `question`, `denied` and `failed`.
+
+**Let the agent decide when to speak.** `say` speaks a message as written, up to 150 characters, through the same when-to-speak check as an event, so the agent can tell you about a milestone or a blocker mid-task. The plugin's `cc-notify-tts:say` skill shows Claude how to use it:
+
+```
+$ cc-notify-tts say 'Weather app: the migration finished, two tests still fail.'
+Speaking: "Weather app: the migration finished, two tests still fail."
+```
+
+To hear only what the agent chooses to say, set the turn-end, background and question events (`finished`, `still_running`, `background_done`, `question`) to `"never"` and `say` to `"always"`, and keep permission requests, denials and failures on: the agent can't announce those itself ([recipe](docs/specs/config.md#letting-the-agent-decide-when-to-speak)).
 
 **Mute it:**
 
@@ -177,7 +186,7 @@ Hooks are async, so Claude Code doesn't wait for any of them. The one over its t
 
 ### Tests
 
-`make ready` runs ruff, pyright in strict mode and 834 unit tests; the `verify` check that every PR must pass adds the integration tests, which start real daemons and hook processes. Nothing in either needs a model, Ollama or an audio device.
+`make ready` runs ruff, pyright in strict mode and 861 unit tests; the `verify` check that every PR must pass adds the integration tests, which start real daemons and hook processes. Nothing in either needs a model, Ollama or an audio device.
 
 ## Limitations
 

@@ -166,3 +166,92 @@ def test_fire_refused(
     reply = {"ok": False, "error": "unknown type: 'fire'"}
     assert fire(monkeypatch, tmp_path, FakeDaemon(reply)) == 1
     assert "unknown type: 'fire'" in capsys.readouterr().err
+
+
+# --- say --------------------------------------------------------------------------
+
+
+def say(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake: FakeDaemon, message: str = "Done."
+) -> int:
+    monkeypatch.setattr(client, "deliver", fake.deliver)
+    monkeypatch.setattr(client, "request", fake.request)
+    monkeypatch.setattr(host_app, "identify", lambda *_: "com.apple.Terminal")  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    monkeypatch.chdir(tmp_path)
+    return cli.say(message, data=tmp_path)
+
+
+def test_say_sends_the_message_with_this_session(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
+    fake = spoken("Migration finished.")
+    assert say(monkeypatch, tmp_path, fake, "Migration finished.") == 0
+    assert fake.sent == [
+        {
+            "type": "say",
+            "text": "Migration finished.",
+            "session_id": "s1",
+            "cwd": str(tmp_path.resolve()),
+            "host_app": "com.apple.Terminal",
+        }
+    ]
+    assert capsys.readouterr().out == 'Speaking: "Migration finished."\n'
+
+
+def test_say_without_a_session_id_sends_an_empty_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    fake = spoken()
+    say(monkeypatch, tmp_path, fake)
+    assert fake.sent[0]["session_id"] == ""
+
+
+def test_say_starting_the_daemon_prints_only_the_result(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake = spoken("Done.", speech="loading")
+    fake.started = True
+    assert say(monkeypatch, tmp_path, fake) == 0
+    assert capsys.readouterr().out == 'Speaking: "Done."\n'
+
+
+def test_say_kept_silent_says_why(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reason = "silent: quiet hours until 08:00"
+    reply = {"ok": True, "speak": False, "reason": reason, "text": None, "speech": "ready"}
+    assert say(monkeypatch, tmp_path, FakeDaemon(reply)) == 0
+    assert capsys.readouterr().out == "Silent: quiet hours until 08:00\n"
+
+
+def test_say_too_long_is_refused_before_reaching_the_daemon(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake = spoken()
+    assert say(monkeypatch, tmp_path, fake, "a" * 151) == 2
+    assert fake.sent == []
+    assert capsys.readouterr().err == (
+        "cc-notify-tts say: The message is 151 characters and the limit is 150; "
+        "say it in fewer words.\n"
+    )
+
+
+def test_say_without_speech_fails(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert say(monkeypatch, tmp_path, spoken(speech="unavailable")) == 1
+    assert "speech is unavailable" in capsys.readouterr().err
+
+
+def test_say_refused_by_the_daemon(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reply = {"ok": False, "error": "unknown type: 'say'"}
+    assert say(monkeypatch, tmp_path, FakeDaemon(reply)) == 1
+    assert "unknown type: 'say'" in capsys.readouterr().err
+
+
+def test_fire_has_no_say_sample(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["fire", "say"]) == 2

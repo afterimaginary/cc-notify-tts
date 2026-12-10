@@ -136,11 +136,11 @@ def _daemon_sessions(reply: dict[str, Any]) -> list[Session]:
 class _Fixed:
     """The mute state read once, so every event's decision sees the same one."""
 
-    def __init__(self, muted: bool) -> None:
-        self._muted = muted
+    def __init__(self, muted: Muted | None, now: datetime) -> None:
+        self._until = None if muted is None else muted.ends(now.timestamp())
 
-    def is_muted(self) -> bool:
-        return self._muted
+    def muted_until(self) -> str | None:
+        return self._until
 
 
 def render(facts: Facts) -> str:
@@ -151,7 +151,7 @@ def render(facts: Facts) -> str:
         f"Presence  {_presence_line(facts)}",
     ]
     cfg = facts.loaded.config
-    mute = _Fixed(facts.mute is not None)
+    mute = _Fixed(facts.mute, facts.now)
     width = max(len(kind) for kind in EventKind)
     for title, readings in _groups(facts):
         lines.append("")

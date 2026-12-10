@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. Versions follow [Semantic
 
 ## [Unreleased]
 
+### Added
+
+- **`cc-notify-tts say '<message>'`:** the agent can tell you something when it decides you need to hear it, not only when a hook fires. The message is spoken as written, up to 150 characters, with markdown, code, paths and URLs reduced; a longer one is refused, never cut. It goes through the when-to-speak check as its own event, `say`, default `away`, with mute and quiet hours on top, and prints `Speaking: "…"` or `Silent: <reason>`. The plugin ships a `cc-notify-tts:say` skill as an example of an agent using it, and the config spec has a recipe for relying on `say` in place of the automatic turn-end and question announcements (ADR-0038).
+
+### Changed
+
+- When mute or quiet hours keep a notification silent, the reason says when the silence ends (`silent: quiet hours until 08:00`, `silent: muted until 14:30`), in `status`, `fire` and the daemon's log.
+
 ## [0.1.1] - 2026-12-01
 
 ### Added
