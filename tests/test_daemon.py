@@ -354,10 +354,14 @@ def test_say_uses_the_sessions_own_record(tmp_path: Path) -> None:
     before = daemon.paths.state.joinpath("s1.json").read_text()
     send(daemon, {"type": "say", "text": "Done.", "session_id": "s1", "cwd": "/elsewhere"})
     send(daemon, {"type": "say", "text": "Done.", "session_id": "gone", "cwd": "/src/other-app"})
+    store.save(SessionState("s2"))
+    send(daemon, {"type": "say", "text": "Done.", "session_id": "s2", "cwd": "/src/notes-app"})
     recent = daemon.status()["recent"]
     assert [(r["session_id"], r["project"], r["event"]) for r in recent] == [
         ("s1", "weather app", "say"),
         ("say", "other app", "say"),
+        # A record with no folder on it takes the command's.
+        ("s2", "notes app", "say"),
     ]
     # Read, never changed.
     assert daemon.paths.state.joinpath("s1.json").read_text() == before

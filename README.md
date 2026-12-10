@@ -104,7 +104,7 @@ $ cc-notify-tts say 'Weather app: the migration finished, two tests still fail.'
 Speaking: "Weather app: the migration finished, two tests still fail."
 ```
 
-To hear only what the agent chooses to say, set the turn-end and question events to `"never"` and `say` to `"always"`, and keep permission requests, denials and failures on: the agent can't announce those itself ([recipe](docs/specs/config.md#letting-the-agent-decide-when-to-speak)).
+To hear only what the agent chooses to say, set the turn-end, background and question events (`finished`, `still_running`, `background_done`, `question`) to `"never"` and `say` to `"always"`, and keep permission requests, denials and failures on: the agent can't announce those itself ([recipe](docs/specs/config.md#letting-the-agent-decide-when-to-speak)).
 
 **Mute it:**
 

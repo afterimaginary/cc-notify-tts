@@ -323,19 +323,18 @@ class Daemon:
         if why is not None:
             return _error(why)
         # The session's own record names its folder and host app, as for its
-        # hooks; without one, the folder and app the command runs in stand in.
+        # hooks; where it has none, the folder and app the command runs in stand in.
+        cwd, host_app = message.get("cwd"), message.get("host_app")
+        cwd = cwd if isinstance(cwd, str) else ""
+        host_app = host_app if isinstance(host_app, str) else ""
         session_id = message.get("session_id")
         state = self._store.load(session_id) if isinstance(session_id, str) and session_id else None
         if state is not None:
-            note = say.notification(text, state.session_id, state.cwd, state.host_app)
-        else:
-            cwd, host_app = message.get("cwd"), message.get("host_app")
             note = say.notification(
-                text,
-                say.SESSION_ID,
-                cwd if isinstance(cwd, str) else "",
-                host_app if isinstance(host_app, str) else "",
+                text, state.session_id, state.cwd or cwd, state.host_app or host_app
             )
+        else:
+            note = say.notification(text, say.SESSION_ID, cwd, host_app)
         timeline = Timeline("say", note.session_id)
         timeline.mark("received")
         cfg = self._config.load()
