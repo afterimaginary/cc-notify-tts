@@ -26,6 +26,7 @@ Each message is a **frame** and an optional **detail**.
 | `question` (`ExitPlanMode`) | `<project>` has a plan ready for you to review. | None |
 | `denied` | `<project>` was refused permission to `<action>`. | The action, inline |
 | `failed` | The turn failed in `<project>`. | It hit `<error>`. |
+| `say` | None: the agent's message is spoken as written | The message, with markdown, code, paths and URLs reduced as in [details from text](#details-from-text) (ADR-0038) |
 
 Examples, from the fixtures:
 

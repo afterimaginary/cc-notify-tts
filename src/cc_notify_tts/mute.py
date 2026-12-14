@@ -72,6 +72,10 @@ class MuteFile:
     def is_muted(self) -> bool:
         return self.current() is not None
 
+    def muted_until(self) -> str | None:
+        muted = self.current()
+        return None if muted is None else muted.ends(self._clock())
+
     def current(self) -> Muted | None:
         """The mute in force now, or None."""
         try:

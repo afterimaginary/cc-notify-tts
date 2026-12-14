@@ -38,7 +38,7 @@ By default each one is spoken only when you're away: no keyboard or mouse input 
 
 - **Wording:** the default local model, `granite4:micro`, passes 47 of 60 hand-written cases; in 58 of 60 nothing wrong is spoken, because a rejected answer falls back to the built-in wording.
 - **Speed:** under 1 s from the end of a turn to the first sound (p95), and under 60 ms of hook work per Claude Code event (p95) once the background process is running.
-- **Method:** every number links to a decision record with its method and raw results; 834 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
+- **Method:** every number links to a decision record with its method and raw results; 843 unit tests and strict type checks run on every PR. [Full evidence](#evidence).
 - **Not yet checked:** a few acceptance checks need a person and are still open: a fresh-account install, hearing a turn by ear, silence while typing, Ollama stopped, the desktop app, and Terminal and iTerm2 detection ([#89](https://github.com/afterimaginary/cc-notify-tts/issues/89), [#90](https://github.com/afterimaginary/cc-notify-tts/issues/90), [#91](https://github.com/afterimaginary/cc-notify-tts/issues/91)).
 - **How it was built:** adapted from an earlier prototype I made for personal use, then built out by agents from a written brief, each change reviewed by a separate agent and tested before it merged, with the plan and anything hard to undo approved by hand. [Details](#how-this-was-built).
 
@@ -99,6 +99,15 @@ Speaking: "Weather app needs your okay to run npm test."
 
 The events are `finished`, `still_running`, `background_done`, `permission`, `question`, `denied` and `failed`.
 
+**Let the agent decide when to speak.** `say` speaks a message as written, up to 150 characters, through the same when-to-speak check as an event, so the agent can tell you about a milestone or a blocker mid-task. The plugin's `cc-notify-tts:say` skill shows Claude how to use it:
+
+```
+$ cc-notify-tts say 'Weather app: the migration finished, two tests still fail.'
+Speaking: "Weather app: the migration finished, two tests still fail."
+```
+
+To hear only what the agent chooses to say, set the turn-end, background and question events (`finished`, `still_running`, `background_done`, `question`) to `"never"` and `say` to `"always"`, and keep permission requests, denials and failures on: the agent can't announce those itself ([recipe](docs/specs/config.md#letting-the-agent-decide-when-to-speak)).
+
 **Mute it:**
 
 ```sh
@@ -107,7 +116,7 @@ cc-notify-tts mute --for 30m  # or 2h, 90s, 1h30m
 cc-notify-tts unmute
 ```
 
-**Change when each event is spoken,** quiet hours, the presence thresholds or the voice in `~/Library/Application Support/cc-notify-tts/config.toml`. Changes apply to the next notification. See the [config reference](docs/specs/config.md).
+**Change when each event is spoken,** the presence thresholds or the voice in `~/Library/Application Support/cc-notify-tts/config.toml`. Changes apply to the next notification. See the [config reference](docs/specs/config.md).
 
 All commands are in the [CLI reference](docs/specs/cli.md).
 
@@ -179,7 +188,7 @@ Hooks are async, so Claude Code doesn't wait for any of them. The one over its t
 
 ### Tests
 
-`make ready` runs ruff, pyright in strict mode and 834 unit tests; the `verify` check that every PR must pass adds the integration tests, which start real daemons and hook processes. Nothing in either needs a model, Ollama or an audio device.
+`make ready` runs ruff, pyright in strict mode and 843 unit tests; the `verify` check that every PR must pass adds the integration tests, which start real daemons and hook processes. Nothing in either needs a model, Ollama or an audio device.
 
 ## Limitations
 

@@ -1,12 +1,9 @@
 """The when-to-speak gate, every branch, with injected presence readings."""
 
 from dataclasses import replace
-from datetime import time
 from types import MappingProxyType
 
-import pytest
-
-from cc_notify_tts.config import Config, Presence, QuietHours, Speak
+from cc_notify_tts.config import Config, Presence, Speak
 from cc_notify_tts.events import EventKind
 from cc_notify_tts.gate import (
     Decision,
@@ -19,12 +16,11 @@ from cc_notify_tts.gate import (
 from cc_notify_tts.presence import FrontTracker
 
 TERMINAL = "com.apple.Terminal"
-NOON = time(12, 0)
 
 
 class Muted:
-    def is_muted(self) -> bool:
-        return True
+    def muted_until(self) -> str | None:
+        return "14:30"
 
 
 class CountingMute:
@@ -33,9 +29,9 @@ class CountingMute:
     def __init__(self) -> None:
         self.reads = 0
 
-    def is_muted(self) -> bool:
+    def muted_until(self) -> str | None:
         self.reads += 1
-        return False
+        return None
 
 
 def with_speak(speak: Speak, config: Config | None = None) -> Config:
@@ -54,14 +50,12 @@ def check(
     config: Config | None = None,
     *,
     mute: MuteState | None = None,
-    at: time = NOON,
     kind: EventKind = EventKind.FINISHED,
 ) -> Decision:
     return decide(
         kind,
         config or Config(),
         mute or NeverMuted(),
-        at,
         readings,
     )
 
@@ -71,13 +65,7 @@ def check(
 
 def test_mute_wins_over_everything() -> None:
     d = check(present(idle=None, host=None, out=None), with_speak(Speak.ALWAYS), mute=Muted())
-    assert d == Decision(False, "silent: muted")
-
-
-def test_quiet_hours_win_over_always() -> None:
-    config = with_speak(Speak.ALWAYS, Config(quiet_hours=QuietHours(time(22), time(8))))
-    d = check(present(idle=None), config, at=time(23, 30))
-    assert d == Decision(False, "silent: quiet hours, 22:00 to 08:00")
+    assert d == Decision(False, "silent: muted until 14:30")
 
 
 def test_never_wins_over_away() -> None:
@@ -94,32 +82,6 @@ def test_each_event_uses_its_own_setting() -> None:
     config = with_speak(Speak.NEVER)
     assert check(present(idle=100), config, kind=EventKind.PERMISSION).speak
     assert not check(present(idle=100), config, kind=EventKind.FINISHED).speak
-
-
-# --- quiet hours ---------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("start", "end", "now", "quiet"),
-    [
-        (time(13), time(14), time(13), True),
-        (time(13), time(14), time(13, 59), True),
-        (time(13), time(14), time(14), False),
-        (time(13), time(14), time(12, 59), False),
-        (time(22), time(8), time(22), True),
-        (time(22), time(8), time(0), True),
-        (time(22), time(8), time(7, 59), True),
-        (time(22), time(8), time(8), False),
-        (time(22), time(8), time(21, 59), False),
-    ],
-)
-def test_quiet_hours_window(start: time, end: time, now: time, quiet: bool) -> None:
-    config = with_speak(Speak.ALWAYS, Config(quiet_hours=QuietHours(start, end)))
-    assert check(present(), config, at=now).speak is not quiet
-
-
-def test_no_quiet_hours_by_default() -> None:
-    assert check(present(), with_speak(Speak.ALWAYS), at=time(3)).speak
 
 
 # --- away ----------------------------------------------------------------------

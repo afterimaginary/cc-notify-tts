@@ -203,6 +203,9 @@ def word(note: Notification) -> Wording:
         case EventKind.FAILED:
             error = ERRORS.get(text_field(payload, "error"))
             return Wording(f"The turn failed in {project}.", f"It hit {error}." if error else None)
+        case EventKind.SAY:
+            # The agent's own words, only made speakable: no frame, no cap.
+            return Wording(SLOT, plain(text_field(payload, "message")))
 
 
 def project_name(cwd: str) -> str:

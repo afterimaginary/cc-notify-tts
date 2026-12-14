@@ -34,6 +34,8 @@ class EventKind(StrEnum):
     QUESTION = "question"
     DENIED = "denied"
     FAILED = "failed"
+    # A message the agent chose to speak with `cc-notify-tts say`; never classified.
+    SAY = "say"
 
 
 @dataclass(frozen=True)

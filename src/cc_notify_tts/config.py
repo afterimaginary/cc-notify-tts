@@ -14,7 +14,6 @@ import math
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import time
 from enum import StrEnum
 from pathlib import Path
 from types import MappingProxyType
@@ -33,14 +32,6 @@ class Speak(StrEnum):
 
 def _all_away() -> Mapping[EventKind, Speak]:
     return MappingProxyType(dict.fromkeys(EventKind, Speak.AWAY))
-
-
-@dataclass(frozen=True)
-class QuietHours:
-    """A daily window, local time. `end` before `start` crosses midnight."""
-
-    start: time
-    end: time
 
 
 @dataclass(frozen=True)
@@ -73,7 +64,6 @@ class Speech:
 @dataclass(frozen=True)
 class Config:
     events: Mapping[EventKind, Speak] = field(default_factory=_all_away)
-    quiet_hours: QuietHours | None = None
     presence: Presence = field(default_factory=Presence)
     daemon: Daemon = field(default_factory=Daemon)
     wording: Wording = field(default_factory=Wording)
@@ -151,7 +141,6 @@ def _parse(data: Mapping[str, Any]) -> Loaded:
     p = _Problems()
     tables = {
         "events",
-        "quiet_hours",
         "presence",
         "daemon",
         "wording",
@@ -174,10 +163,6 @@ def _parse(data: Mapping[str, Any]) -> Loaded:
         if "speak" in table:
             events[kind] = p.speak(table["speak"], f"events.{name}.speak")
 
-    quiet = p.table(data, "quiet_hours")
-    p.no_other_keys(quiet, {"start", "end"}, "quiet_hours")
-    quiet_hours = _quiet_hours(p, quiet)
-
     presence = p.table(data, "presence")
     p.no_other_keys(presence, {"idle_seconds", "away_seconds"}, "presence")
     daemon = p.table(data, "daemon")
@@ -190,7 +175,6 @@ def _parse(data: Mapping[str, Any]) -> Loaded:
     d = Config()
     config = Config(
         events=MappingProxyType(events),
-        quiet_hours=quiet_hours,
         presence=Presence(
             idle_seconds=p.seconds(presence, "idle_seconds", d.presence.idle_seconds, "presence"),
             away_seconds=p.seconds(presence, "away_seconds", d.presence.away_seconds, "presence"),
@@ -210,22 +194,6 @@ def _parse(data: Mapping[str, Any]) -> Loaded:
         speech=Speech(voice=p.text(speech, "voice", d.speech.voice, "speech")),
     )
     return Loaded(config, tuple(p.lines))
-
-
-def _quiet_hours(p: "_Problems", table: Mapping[str, Any]) -> QuietHours | None:
-    if "start" not in table and "end" not in table:
-        return None
-    if "start" not in table or "end" not in table:
-        p.invalid("quiet_hours", "needs both start and end; quiet hours are off")
-        return None
-    start = p.clock(table["start"], "quiet_hours.start")
-    end = p.clock(table["end"], "quiet_hours.end")
-    if start is None or end is None:
-        return None
-    if start == end:
-        p.invalid("quiet_hours", "start and end are the same; quiet hours are off")
-        return None
-    return QuietHours(start, end)
 
 
 class _Problems:
@@ -261,19 +229,6 @@ class _Problems:
             choices = ", ".join(f'"{s}"' for s in Speak)
             self.invalid(name, f'{value!r} isn\'t one of {choices}, using "away"')
             return Speak.AWAY
-
-    def clock(self, value: Any, name: str) -> time | None:
-        if isinstance(value, time):
-            return value
-        if isinstance(value, str):
-            try:
-                hours, minutes = value.split(":")
-                if len(minutes) == 2:
-                    return time(int(hours), int(minutes))
-            except ValueError:
-                pass
-        self.invalid(name, f'{value!r} isn\'t a time like "22:00"; quiet hours are off')
-        return None
 
     def seconds(self, table: Mapping[str, Any], key: str, default: float, name: str) -> float:
         return self._number(table, key, default, name, allow_zero=True)
