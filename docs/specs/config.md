@@ -13,7 +13,7 @@ What the config file holds and how it's read. Code: `src/cc_notify_tts/config.py
 
 A bad config file never stops a notification and never crashes anything.
 
-- **Unknown key** (a misspelling, a table or event that doesn't exist): ignored.
+- **Unknown key** (a misspelling, a table or event that doesn't exist): ignored. That includes the `[quiet_hours]` table that versions up to 0.1.1 read (ADR-0039).
 - **Invalid value** (wrong type, out of range, not one of the choices): that key alone falls back to its default; the rest of the file still applies.
 - **A file that can't be read or parsed** (a TOML syntax error, bytes that aren't UTF-8, no permission): all defaults.
 
@@ -24,8 +24,6 @@ Each problem is a one-line message naming the key, for example `presence.idle_se
 | Key | Type | Default | Meaning |
 | - | - | - | - |
 | `events.<event>.speak` | `"away"`, `"always"` or `"never"` | `"away"` | When to speak this event. `away`: only when you're away (see `presence`). `always`: whenever it happens. `never`: not at all. |
-| `quiet_hours.start` | time, `"HH:MM"` (24-hour, local) | unset | Start of a daily window with no speech. |
-| `quiet_hours.end` | time, `"HH:MM"` (24-hour, local) | unset | End of the window. An end earlier than the start crosses midnight. |
 | `presence.idle_seconds` | number of seconds, 0 or more | `20` | No keyboard or mouse input for this long counts as away. |
 | `presence.away_seconds` | number of seconds, 0 or more | `10` | The app the session runs in out of front for this long counts as away. |
 | `daemon.idle_timeout_minutes` | number of minutes, above 0 | `120` | The background process exits after this long with no event, and starts again with the next one. |
@@ -47,8 +45,6 @@ Each problem is a one-line message naming the key, for example `presence.idle_se
 | `failed` | A turn failed, such as on an API error. |
 | `say` | The agent ran `cc-notify-tts say` to tell you something ([CLI](cli.md#say-message)). |
 
-Quiet hours are off unless both `start` and `end` are set. Setting only one, or the same time for both, is reported as a problem and leaves quiet hours off. Either form of time works: a string such as `"22:00"` or a TOML local time such as `22:00:00`.
-
 Numbers can be written with or without a decimal point (`20` or `20.0`). A `presence` threshold of `0` means that signal always counts as away.
 
 ## Ollama's address
@@ -57,7 +53,7 @@ Not a config key: Ollama is asked at `127.0.0.1:11434`, or at `OLLAMA_HOST` when
 
 ## Example
 
-Every key at its default, with quiet hours shown but left off. Copy it to the path above and change what you need; keys you leave out keep their defaults.
+Every key at its default. Copy it to the path above and change what you need; keys you leave out keep their defaults.
 
 ```toml
 # cc-notify-tts config. Read again for every event; no restart needed.
@@ -86,12 +82,6 @@ speak = "away"
 
 [events.say]
 speak = "away"
-
-# A daily window with no speech, in local 24-hour time. Off unless both are set.
-# An end earlier than the start crosses midnight.
-[quiet_hours]
-# start = "22:00"
-# end = "08:00"
 
 # "away" means either one of these, not both.
 [presence]
@@ -137,4 +127,4 @@ speak = "never"
 speak = "always"
 ```
 
-Keep `permission`, `denied` and `failed` on. The agent can't announce them itself: a permission request comes from the tool call it's waiting on, a denial from one it was refused, and a failed turn means it never got to speak. Turned off, those moments are silent. Mute and quiet hours still apply to `say`; with `"away"` in place of `"always"`, it's spoken only while you're away, like the rest.
+Keep `permission`, `denied` and `failed` on. The agent can't announce them itself: a permission request comes from the tool call it's waiting on, a denial from one it was refused, and a failed turn means it never got to speak. Turned off, those moments are silent. Mute still applies to `say`; with `"away"` in place of `"always"`, it's spoken only while you're away, like the rest.

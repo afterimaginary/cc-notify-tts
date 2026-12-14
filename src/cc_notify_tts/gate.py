@@ -1,18 +1,17 @@
 """The when-to-speak gate: speak or stay silent, and why.
 
-`decide` applies, in order: mute, quiet hours, the event's `never` or `always`,
-then `away`. `away` speaks when there's been no input for `idle_seconds` or the
-session's host app has been out of front for `away_seconds`. Being in front
-never silences by itself, and a presence reading that's missing speaks.
+`decide` applies, in order: mute, the event's `never` or `always`, then `away`.
+`away` speaks when there's been no input for `idle_seconds` or the session's
+host app has been out of front for `away_seconds`. Being in front never
+silences by itself, and a presence reading that's missing speaks.
 See docs/designs/when-to-speak.md.
 """
 
 import math
 from dataclasses import dataclass
-from datetime import time
 from typing import Protocol
 
-from cc_notify_tts.config import Config, QuietHours, Speak
+from cc_notify_tts.config import Config, Speak
 from cc_notify_tts.events import EventKind
 from cc_notify_tts.presence import FrontTracker, app_name
 
@@ -64,17 +63,13 @@ def decide(
     kind: EventKind,
     config: Config,
     mute: MuteState,
-    local_time: time,
     presence: Readings,
 ) -> Decision:
-    # Mute and quiet hours say when they end, so whoever reads the reason (the
-    # agent that ran `say`, say) knows how long the silence lasts.
+    # The reason says when the mute ends, so whoever reads it (the agent that ran
+    # `say`, say) knows how long the silence lasts.
     until = mute.muted_until()
     if until is not None:
         return _silent(f"muted until {until}")
-    quiet = config.quiet_hours
-    if quiet is not None and _in_quiet_hours(quiet, local_time):
-        return _silent(f"quiet hours until {_clock(quiet.end)}")
     speak = config.events[kind]
     if speak is Speak.NEVER:
         return _silent(f"{kind} is set to never")
@@ -108,13 +103,6 @@ def _away(config: Config, presence: Readings) -> Decision:
     return _silent(f"{active} and {name} has been out of front for only {_seconds(out)}")
 
 
-def _in_quiet_hours(quiet: QuietHours, now: time) -> bool:
-    if quiet.start < quiet.end:
-        return quiet.start <= now < quiet.end
-    # Crosses midnight.
-    return now >= quiet.start or now < quiet.end
-
-
 def _speak(why: str) -> Decision:
     return Decision(True, f"speaking: {why}")
 
@@ -126,7 +114,3 @@ def _silent(why: str) -> Decision:
 def _seconds(value: float) -> str:
     # Rounded down, so a reading just under a threshold never prints as the threshold.
     return f"{math.floor(value)} s"
-
-
-def _clock(value: time) -> str:
-    return value.strftime("%H:%M")

@@ -2,8 +2,8 @@
 
 The agent writes the whole message. It's spoken as written, except that
 markdown, code, paths and URLs are reduced as in any other detail
-(`wording.plain`), and it goes through the gate as the `say` event, so mute,
-quiet hours and its `speak` setting apply. See ADR-0038.
+(`wording.plain`), and it goes through the gate as the `say` event, so mute and
+its `speak` setting apply. See ADR-0038.
 """
 
 from cc_notify_tts.events import EventKind, Notification

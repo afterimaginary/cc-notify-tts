@@ -48,3 +48,7 @@ Of the import, about 12 ms is the standard library modules it uses (`logging`, `
 ## Update, v0.1.1
 
 The daemon also asks for its config about once a second while idle, to check its idle timeout, so it now keeps the parsed file and parses it again only when the file changes (its modification or status change time, size or inode). An edit still applies to the next event.
+
+## Update, quiet hours removed
+
+Item 5 no longer applies: ADR-0039 removed quiet hours.

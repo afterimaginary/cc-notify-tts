@@ -55,7 +55,7 @@ A sample notification for `cc-notify-tts fire` ([CLI](cli.md#fire-event)). It sk
 | Field | Required | Meaning |
 | - | - | - |
 | `event` | yes | One of the seven hook events (not `say`). Anything else is refused: `unknown event: …`. |
-| `always` | no | `true` skips the gate (mute and quiet hours included). |
+| `always` | no | `true` skips the gate (mute included). |
 | `cwd` | no | The folder that names the project in the sentence. |
 | `host_app` | no | Bundle id of the app the CLI runs in, which the gate treats as the session's host. |
 

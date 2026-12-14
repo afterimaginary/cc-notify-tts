@@ -220,10 +220,10 @@ def test_say_starting_the_daemon_prints_only_the_result(
 def test_say_kept_silent_says_why(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    reason = "silent: quiet hours until 08:00"
+    reason = "silent: muted until 14:30"
     reply = {"ok": True, "speak": False, "reason": reason, "text": None, "speech": "ready"}
     assert say(monkeypatch, tmp_path, FakeDaemon(reply)) == 0
-    assert capsys.readouterr().out == "Silent: quiet hours until 08:00\n"
+    assert capsys.readouterr().out == "Silent: muted until 14:30\n"
 
 
 def test_say_too_long_is_refused_before_reaching_the_daemon(

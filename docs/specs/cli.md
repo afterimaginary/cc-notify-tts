@@ -61,7 +61,7 @@ Speaks a sample notification of that kind through the daemon, so you can hear it
 
 - The sample has a typical payload for the event, so the sentence is worded like a real one, naming the folder `fire` runs in as the project. Model wording applies as it would to a real event.
 - It goes through the when-to-speak gate as a session in the app `fire` runs in. That's usually the app in front with you typing, so with the default `away` setting it's usually silent, and `fire` prints the reason and the `--always` command.
-- `--always` skips the whole gate, mute and quiet hours included.
+- `--always` skips the whole gate, mute included.
 - It never touches session state, and it doesn't count as an event for the daemon's idle timeout.
 
 ```
@@ -82,7 +82,7 @@ Speaking: "Weather app: the migration finished, two tests still fail."
 
 - **Spoken as written.** Nothing is added (no project name) and nothing is reworded. Only what speech can't carry is reduced, as for the last-message detail ([spoken messages](spoken-messages.md#details-from-text)): code blocks are removed, links and emphasis become their text, URLs their host and paths their file name. The message is spoken on one line.
 - **At most 150 characters,** counted on the message as written, without leading and trailing space. A longer one is refused, never cut: `cc-notify-tts say: The message is 163 characters and the limit is 150; say it in fewer words.` A message with nothing to say aloud (empty, or only code) is refused too. Both exit with code 2 before the daemon is reached.
-- **It goes through the when-to-speak gate** as the `say` event, default `away`, with mute and quiet hours on top. There's no `--always`. When it's silent, it prints `Silent: ` and the gate's reason, which for mute and quiet hours says when the silence ends: `Silent: quiet hours until 08:00`, `Silent: muted until 14:30`.
+- **It goes through the when-to-speak gate** as the `say` event, default `away`, with mute on top. There's no `--always`. When it's silent, it prints `Silent: ` and the gate's reason, which for mute says when the silence ends: `Silent: muted until 14:30`.
 - **The session** is read from `CLAUDE_CODE_SESSION_ID`, which Claude Code sets in its Bash tool's shell. When the daemon has that session on record, the gate treats it like the session's own events: its folder and host app. Otherwise the folder and app `say` runs in stand in, as for `fire`.
 - It starts the daemon if nothing answers, as `fire` does, and prints nothing more about it: the output is one line.
 - It never touches session state, and it doesn't count as an event for the daemon's idle timeout.

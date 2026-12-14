@@ -114,7 +114,7 @@ cc-notify-tts mute --for 30m  # or 2h, 90s, 1h30m
 cc-notify-tts unmute
 ```
 
-**Change when each event is spoken,** quiet hours, the presence thresholds or the voice in `~/Library/Application Support/cc-notify-tts/config.toml`. Changes apply to the next notification. See the [config reference](docs/specs/config.md).
+**Change when each event is spoken,** the presence thresholds or the voice in `~/Library/Application Support/cc-notify-tts/config.toml`. Changes apply to the next notification. See the [config reference](docs/specs/config.md).
 
 All commands are in the [CLI reference](docs/specs/cli.md).
 

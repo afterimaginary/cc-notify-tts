@@ -38,7 +38,6 @@ import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path
 from types import FrameType
 from typing import Any, Protocol
@@ -451,7 +450,7 @@ class Daemon:
 
     def _decide(self, note: Notification, cfg: config.Config) -> Decision:
         presence = read_presence(note.host_app, self._read_idle(), self._tracker, time.monotonic())
-        return decide(note.kind, cfg, self._mute, datetime.now().time(), presence)
+        return decide(note.kind, cfg, self._mute, presence)
 
     def _speak_if_allowed(
         self,

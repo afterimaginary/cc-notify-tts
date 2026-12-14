@@ -156,7 +156,7 @@ def render(facts: Facts) -> str:
     for title, readings in _groups(facts):
         lines.append("")
         lines.append(f"Would it speak now? {title}")
-        reasons = [decide(k, cfg, mute, facts.now.time(), readings).reason for k in EventKind]
+        reasons = [decide(k, cfg, mute, readings).reason for k in EventKind]
         if len(set(reasons)) == 1:
             lines.append(f"  {'every event':<{width}}  {reasons[0]}")
             continue
