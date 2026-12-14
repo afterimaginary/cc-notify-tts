@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. Versions follow [Semantic
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
 - **`cc-notify-tts say '<message>'`:** the agent can tell you something when it decides you need to hear it, not only when a hook fires. The message is spoken as written, up to 150 characters, with markdown, code, paths and URLs reduced; a longer one is refused, never cut. It goes through the when-to-speak check as its own event, `say`, default `away`, with mute on top, and prints `Speaking: "…"` or `Silent: <reason>`. The plugin ships a `cc-notify-tts:say` skill as an example of an agent using it, and the config spec has a recipe for relying on `say` in place of the automatic turn-end and question announcements (ADR-0038).
@@ -11,9 +13,6 @@ All notable changes to this project are recorded here. Versions follow [Semantic
 ### Changed
 
 - When mute keeps a notification silent, the reason says when the mute ends (`silent: muted until 14:30`), in `status`, `fire` and the daemon's log.
-
-### Removed
-
 
 ## [0.1.1] - 2026-12-01
 
@@ -72,6 +71,7 @@ The Python package is versioned 0.1.0. The plugin manifests deliberately carry n
 - **App names in reasons:** gate reasons and `status` name common browsers, editors and everyday apps, such as Chrome, Safari, Cursor and Slack, instead of showing their bundle ids (#64).
 - **Phonemizer warning:** speaking a sentence with a number or a commit hash in it no longer logs `words count mismatch` in `daemon.log`. Other speech warnings and errors are still logged (ADR-0034, #65).
 
-[Unreleased]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/afterimaginary/cc-notify-tts/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/afterimaginary/cc-notify-tts/releases/tag/v0.1.0
