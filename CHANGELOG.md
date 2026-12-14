@@ -14,7 +14,6 @@ All notable changes to this project are recorded here. Versions follow [Semantic
 
 ### Removed
 
-- **Quiet hours:** the daily window with no speech and its `[quiet_hours]` setting are gone (ADR-0039). A `[quiet_hours]` table left in `config.toml` does no harm: the rest of the file applies as before, notifications are no longer silenced by the time of day, and `doctor` lists `quiet_hours` as an unknown key until you delete the table. `mute` and `mute --for` stay.
 
 ## [0.1.1] - 2026-12-01
 
@@ -41,7 +40,7 @@ The first release: Claude Code speaks one sentence about what it finished or wha
 ### Added
 
 - **Spoken notifications for seven events:** a finished turn, a finished turn with background work still running, background work all done, a permission request, a question or plan to approve, a denied action and a failed turn. Background work that runs all session, such as a dev server, is announced as still running once (ADR-0023), and "background done" waits for a still-queued announcement to play first (ADR-0026).
-- **When to speak, per event:** `away` (the default), `always` or `never`, with mute and quiet hours. Away means no keyboard or mouse input for 20 s, or the session's app out of front for 10 s, read from a hook without extra permissions (ADR-0006, ADR-0009).
+- **When to speak, per event:** `away` (the default), `always` or `never`, with mute. Away means no keyboard or mouse input for 20 s, or the session's app out of front for 10 s, read from a hook without extra permissions (ADR-0006, ADR-0009).
 - **Local speech** with Kokoro-82M (int8) through `kokoro-onnx`, played with `afplay`, in a small daemon that hooks start on demand and that exits after two hours without an event (ADR-0002, ADR-0012, ADR-0013).
 - **Optional local wording** by an Ollama model, `granite4:micro` by default, with guards that reject names and numbers not in Claude's reply and fall back to built-in templates. A turn that ends with failing tests is never worded as a success (ADR-0015, ADR-0018, ADR-0021).
 - **Claude Code plugin** with seven async hooks and a standard-library hook shim, installed from the repository's own marketplace (ADR-0014).

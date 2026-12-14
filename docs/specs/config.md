@@ -13,7 +13,7 @@ What the config file holds and how it's read. Code: `src/cc_notify_tts/config.py
 
 A bad config file never stops a notification and never crashes anything.
 
-- **Unknown key** (a misspelling, a table or event that doesn't exist): ignored. That includes the `[quiet_hours]` table that versions up to 0.1.1 read (ADR-0039).
+- **Unknown key** (a misspelling, a table or event that doesn't exist): ignored.
 - **Invalid value** (wrong type, out of range, not one of the choices): that key alone falls back to its default; the rest of the file still applies.
 - **A file that can't be read or parsed** (a TOML syntax error, bytes that aren't UTF-8, no permission): all defaults.
 

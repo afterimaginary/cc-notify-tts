@@ -36,7 +36,7 @@ The CLI's commands are fixed by the brief and the plan: `status` (would it speak
 - `fire` sends a new protocol request, `{"type": "fire", "event": …, "always": …, "cwd": …, "host_app": …}`. The daemon builds a sample notification for that event (`fire.py`), gates it unless `always` is set, words it and queues it like any other, and replies with the decision and the sentence.
 - **Not a sequence of fake hook events.** Sending synthetic `SessionStart` and `Stop` events would write session files, open a session that keeps the wording model loaded (ADR-0015), be caught by the 5 s dedupe on a second try, and need a staged sequence for `still_running` and `background_done`. A request that skips classification has none of those effects.
 - It runs on the socket thread, since it touches no session state; the event worker owns that state (ADR-0013). Wording may wait up to the wording timeout for the model, so the CLI first makes sure the daemon is up with a `ping` through `client.deliver` (starting it with its own interpreter, ADR-0014), then sends `fire` with a longer timeout. Sending `fire` itself through `deliver` would let a reply slower than 200 ms start a second daemon and resend, speaking twice.
-- The gate sees the sample as a session in the app `fire` runs in. `--always` skips the whole gate, mute and quiet hours included: it's for hearing the voice on demand.
+- The gate sees the sample as a session in the app `fire` runs in. `--always` skips the whole gate, mute included: it's for hearing the voice on demand.
 
 ### `doctor`
 

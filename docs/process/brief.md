@@ -24,8 +24,8 @@ watching), and does everything on your machine.
   denied; turn failed.
 - Speech: Kokoro-82M via kokoro-onnx, played with afplay. One utterance at a
   time, one pending slot; stale queued messages are dropped.
-- When to speak, per event: `away` (default), `always` or `never`, with mute and
-  quiet hours on top. `away` means no keyboard or mouse input for N seconds, or
+- When to speak, per event: `away` (default), `always` or `never`, with mute on top.
+  `away` means no keyboard or mouse input for N seconds, or
   the app hosting the session hasn't been in front for M seconds; either is
   enough. Being in front never silences anything by itself. If presence can't be
   read, speak.

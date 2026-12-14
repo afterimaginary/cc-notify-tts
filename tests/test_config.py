@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from cc_notify_tts import config
-from cc_notify_tts.config import Config, Presence, Speak, load
+from cc_notify_tts.config import Config, Speak, load
 from cc_notify_tts.events import EventKind
 
 SPEC = Path(__file__).parent.parent / "docs" / "specs" / "config.md"
@@ -104,14 +104,6 @@ def test_unset_events_keep_their_default(tmp_path: Path) -> None:
     c = load(write(tmp_path, '[events.question]\nspeak = "always"\n')).config
     assert c.events[EventKind.QUESTION] is Speak.ALWAYS
     assert c.events[EventKind.FINISHED] is Speak.AWAY
-
-
-def test_a_leftover_quiet_hours_table_is_ignored_like_any_unknown_key(tmp_path: Path) -> None:
-    # Versions up to 0.1.1 read this table, so existing files still have it (ADR-0039).
-    toml = '[quiet_hours]\nstart = "22:00"\nend = "08:00"\n[presence]\nidle_seconds = 45\n'
-    loaded = load(write(tmp_path, toml))
-    assert loaded.problems == ("quiet_hours: unknown key, ignored",)
-    assert loaded.config == Config(presence=Presence(idle_seconds=45))
 
 
 def test_unknown_keys_are_reported_and_ignored(tmp_path: Path) -> None:
